@@ -27,8 +27,8 @@ try
         'Link 4.stp', 'Link 5.stp', 'Link 6 (Flange).stp'};
     caminhos = cell(size(arquivos));
     for k = 1:numel(arquivos)
-        caminhos{k} = fullfile(pastaCAD, arquivos{k});
-        if ~isfile(caminhos{k}), caminhos{k} = fullfile(pasta, arquivos{k}); end
+        caminhos{k} = fullfile(pasta, arquivos{k});
+        if ~isfile(caminhos{k}), caminhos{k} = fullfile(pastaCAD, arquivos{k}); end
         assert(isfile(caminhos{k}), 'Arquivo necessario: %s', arquivos{k});
     end
     % [massa, CM em mm, momentos diagonais, Iyz Izx Ixy], inercia em kg*m^2.

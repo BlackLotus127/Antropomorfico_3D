@@ -4,6 +4,16 @@ Modelo de seis eixos do Meca500 R4 com a garra MEGP 25LS. O projeto inclui um pe
 
 ## Abrir no MATLAB Online
 
+Para recriar os SLX intermediários, baixe o ZIP completo do repositório e extraia os arquivos na mesma pasta do MATLAB Drive. Abra essa pasta no MATLAB Online e execute:
+
+```matlab
+reconstruir_meca500
+```
+
+O comando reaproveita os modelos que já existem nessa pasta e gera os que faltam. Se uma etapa falhar, os arquivos das etapas concluídas continuam disponíveis.
+
+### Execução por etapa
+
 Envie os arquivos da raiz para uma mesma pasta do MATLAB Drive. Abra essa pasta no MATLAB Online com Simulink e Simscape Multibody. O modelo inicial usa caminhos absolutos do MATLAB Drive. Se os arquivos estiverem em outra pasta, atualize os dois blocos File Solid uma vez pela Command Window:
 
 ```matlab
