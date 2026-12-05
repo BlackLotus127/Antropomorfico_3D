@@ -5,8 +5,6 @@ modelo = 'Meca500_teste_dedos';
 load_system(origem);
 arquivo = get_param(origem, 'FileName');
 pasta = fileparts(mfilename('fullpath'));
-pastaOrganizada = fullfile(fileparts(pasta),'cad','teste');
-if isfolder(pastaOrganizada), pasta = pastaOrganizada; end
 nomes = {'Dedo_D.stp','Dedo_E.stp','Caixa_teste.stp'};
 for k = 1:numel(nomes)
     assert(isfile(fullfile(pasta,nomes{k})), 'Arquivo STEP ausente: %s', nomes{k});

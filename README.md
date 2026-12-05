@@ -4,23 +4,14 @@ Modelo de seis eixos do Meca500 R4 com a garra MEGP 25LS. O projeto inclui um pe
 
 ## Abrir no MATLAB Online
 
-Coloque o repositório no MATLAB Drive com a estrutura de pastas preservada. Abra a raiz do projeto no MATLAB Online com Simulink e Simscape Multibody.
-
-- [modelos](modelos) contém o SLX inicial e recebe os modelos gerados pelos scripts.
-- [scripts](scripts) contém as etapas de montagem e os ensaios.
-- [cad](cad) contém os STEP do braço e da garra, os [STEP de teste](cad/teste) e os [ZIPs originais](cad/originais).
-- [docs](docs) contém o guia e a tabela de inércias.
-- [pacotes](pacotes) contém o ZIP independente para testar os dedos.
-
-Na raiz do projeto, adicione as pastas ao caminho do MATLAB e aponte o modelo inicial para os STEP locais:
+Envie os arquivos da raiz para uma mesma pasta do MATLAB Drive. Abra essa pasta no MATLAB Online com Simulink e Simscape Multibody. O modelo inicial usa caminhos absolutos do MATLAB Drive. Se os arquivos estiverem em outra pasta, atualize os dois blocos File Solid uma vez pela Command Window:
 
 ```matlab
-addpath(fullfile(pwd, 'scripts'), fullfile(pwd, 'modelos'))
-load_system(fullfile(pwd, 'modelos', 'Meca500_J1.slx'))
+load_system('Meca500_J1')
 set_param('Meca500_J1/Origem R do link 0', 'ExtGeomFileName', ...
-    fullfile(pwd, 'cad', 'Link 0 (Base).stp'))
+    fullfile(pwd, 'Link 0 (Base).stp'))
 set_param('Meca500_J1/Origem R do link 1', 'ExtGeomFileName', ...
-    fullfile(pwd, 'cad', 'Link 1.stp'))
+    fullfile(pwd, 'Link 1.stp'))
 save_system('Meca500_J1')
 ```
 
@@ -42,5 +33,5 @@ Abra o modelo da etapa desejada e clique em **Run**. No Multibody Explorer, use 
 
 - [Guia das seis juntas](docs/Meca500_6GL_guia.md)
 - [Propriedades inerciais estimadas pelo CAD](docs/meca500_inercia_estimada.csv)
-- [ZIPs originais do fabricante](cad/originais)
+- [ZIPs originais do fabricante](cad-originais)
 - [Página oficial de CAD do Meca500 e da MEGP 25LS](https://resources.mecademic.com/en/files/meca500.html)

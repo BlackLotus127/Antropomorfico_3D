@@ -2,7 +2,7 @@
 
 ## Abrir o braço de seis eixos
 
-1. Abra a raiz do repositório no MATLAB Online e siga a configuração de pastas do [README](../README.md).
+1. Envie `montar_meca500_completo.m` para a pasta do `Meca500_J1.slx` no MATLAB Online. Mantenha os STEP de Link 0 a Link 6 na mesma pasta, ou na pasta já usada pelo Link 1.
 2. Execute `montar_meca500_completo` na Command Window. O script cria `Meca500_6GL.slx` como cópia do modelo J1. Ao abrir, a J6 recebe o comando de teste e as outras ficam em zero.
 3. Clique em **Run**. Compare a posição inicial com a montagem oficial no SolidWorks. Para testar outro eixo, execute `montar_meca500_completo(3)`, por exemplo, com o modelo completo aberto. Pode usar qualquer número de 1 a 6. O teste selecionado é aplicado só ao modelo aberto e pode ser salvo pelo menu **Save**.
 
