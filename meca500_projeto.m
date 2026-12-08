@@ -208,8 +208,9 @@ q = double(q(:)); dq = double(dq(:)); ddq = double(ddq(:));
 [fisica,ajustes] = parametros();
 % Para cada elo: T = T_anterior * T_antes * Rz(q) * T_depois.
 % Os ajustes da J1 reproduzem os blocos da montagem inicial.
-ajustes = {'[-15.543071 0 0]','[0 0 1]','0', ...
-    '[0 0 49.378163]','[0 0 1]','-90'; ajustes};
+ajusteJ1 = {'[-15.543071 0 0]','[0 0 1]','0', ...
+    '[0 0 49.378163]','[0 0 1]','-90'};
+ajustes = [ajusteJ1; ajustes];
 antes = zeros(4,4,6); depois = antes;
 for i = 1:6
     antes(:,:,i) = ler_transformacao(ajustes(i,1:3));
