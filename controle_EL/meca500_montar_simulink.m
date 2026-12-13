@@ -174,6 +174,76 @@ comparar(modelo, 'Scope p_d x p', 'Planejar a Tarefa/7', 'Cinematica Direta (q -
 comparar(modelo, 'Scope tau_c x tau calculado', 'Controlador (dinamica inversa)/1', ...
     'Torque calculado em q_d/1', [x+200 y0+240]);
 
+%% Legendas: nome em cada ligacao, subtitulo em cada bloco e titulos das etapas
+CI = 'Cinematica Inversa q_d'; VEL = 'Velocidades dq_d = J^-1 [V; W]';
+ACE = 'Aceleracoes ddq_d = J^-1([A; alfa] - dJ dq_d)';
+CTR = 'Controlador (dinamica inversa)'; PLA = 'Planta (dinamica direta)';
+CD = 'Cinematica Direta (q -> 0T_T)'; TQ = 'Torque calculado em q_d';
+PT = 'Planejar a Tarefa';
+sinal = {
+    't', 1, 't (tempo)';
+    PT, 1, '0T_T desejada';  PT, 2, 'V (vel. linear)';  PT, 3, 'W (vel. angular)';
+    PT, 4, 'A (acel. linear)'; PT, 5, 'alfa (acel. angular)'; PT, 6, 's (percurso)';
+    PT, 7, 'p_d (ponta desejada)';
+    CI, 1, 'q_d';  VEL, 1, 'dq_d';  ACE, 1, 'ddq_d';
+    CTR, 1, 'tau_c (torque de controle)';
+    PLA, 1, 'ddq';  PLA, 2, 'M ddq';  PLA, 3, 'H1 centrifugo';  PLA, 4, 'H2 Coriolis';
+    PLA, 5, 'D atrito';  PLA, 6, 'G gravidade';  PLA, 7, 'Qext';
+    'Integrador dq', 1, 'dq';  'Integrador q', 1, 'q';
+    CD, 1, 'p (ponta obtida)';  CD, 2, 'RPY obtido (graus)';
+    CD, 3, 'e_p (erro de posicao)';  CD, 4, 'e_o (erro de orientacao)';
+    TQ, 1, 'tau calculado em q_d';
+    'e = q_d - q', 1, 'e';  'de = dq_d - dq', 1, 'de';  'dde = ddq_d - ddq', 1, 'dde'};
+for k = 1:size(sinal,1)
+    rotular(blk(sinal{k,1}), sinal{k,2}, sinal{k,3});
+end
+for k = 1:6
+    rotular(blk('q para o CAD'), k, sprintf('q%d -> junta J%d', k, k));
+end
+sub = {
+    't', 'Relogio da simulacao';
+    PT, 'Trajetoria na superficie: z_T = -normal, x_T = tangente, y_T = z_T x x_T';
+    CI, 'CINEMATICA INVERSA: 0T_T -> q_d (A cos + B sen = C, punho esferico)';
+    VEL, 'Jacobiano geometrico: dq_d = J^-1 [V; W]';
+    ACE, 'ddq_d = J^-1([A; alfa] - dJ dq_d)';
+    CTR, 'DINAMICA INVERSA (torque calculado): tau_c = M(ddq_d + Kd de + Kp e) + H1 + H2 + D + G - Qext';
+    PLA, 'DINAMICA DIRETA (Euler-Lagrange): ddq = M^-1(tau_c - H1 - H2 - D - G + Qext)';
+    'Integrador dq', 'Integra ddq -> dq';
+    'Integrador q', 'Integra dq -> q';
+    CD, 'CINEMATICA DIRETA (D-H): q -> 0T_T obtida, erros de pose';
+    TQ, 'Dinamica inversa na trajetoria desejada (comparar com tau_c)';
+    'q para o CAD', 'Separa q nas 6 juntas do modelo 3D';
+    'e = q_d - q', 'Erro de posicao das juntas';
+    'de = dq_d - dq', 'Erro de velocidade das juntas';
+    'dde = ddq_d - ddq', 'Erro de aceleracao das juntas'};
+for k = 1:size(sub,1)
+    set_param(blk(sub{k,1}), 'AttributesFormatString', sub{k,2}, 'Description', sub{k,2});
+end
+for k = 1:6
+    try
+        set_param(entradas{k}, 'AttributesFormatString', sprintf('q%d (rad) -> junta J%d do CAD', k, k));
+    catch
+    end
+end
+titulos = {
+    [100 y0-60],  '1) PLANEJAMENTO DA TAREFA';
+    [400 y0-60],  '2) CINEMATICA INVERSA E VELOCIDADES/ACELERACOES DESEJADAS';
+    [700 y0-60],  '3) CONTROLE: DINAMICA INVERSA';
+    [1000 y0-60], '4) PLANTA: DINAMICA DIRETA + INTEGRADORES';
+    [1280 y0+100],'5) CINEMATICA DIRETA (pose obtida)';
+    [1000 y0+350],'Erros e = q_d - q, de, dde';
+    [1600 y0-80], 'Scopes e gravacao (sim_*) no workspace';
+    [1500 y0-240],'q -> modelo 3D (Simscape Multibody)'};
+for k = 1:size(titulos,1)
+    try
+        a = Simulink.Annotation(modelo, titulos{k,2});
+        a.Position = [titulos{k,1} titulos{k,1}+[560 24]];
+        a.FontWeight = 'bold';
+        a.FontSize = 14;
+    catch
+    end
+end
+
 %% Configuracao da simulacao
 S = P.tarefa;
 set_param(modelo, 'StopTime', num2str(S.tInicio + S.duracao + S.tFinal), ...
@@ -245,6 +315,15 @@ ch = rt.find('-isa', 'Stateflow.EMChart', 'Path', caminho);
 ch.Script = codigo;
 d = ch.find('-isa', 'Stateflow.Data', 'Name', 'P');
 if ~isempty(d), d.Scope = 'Parameter'; end
+end
+
+function rotular(bloco, porta, nome)
+% Da nome a ligacao que sai da porta indicada (aparece escrito na linha).
+ph = get_param(bloco, 'PortHandles');
+linha = get_param(ph.Outport(porta), 'Line');
+if linha > 0
+    set_param(linha, 'Name', nome);
+end
 end
 
 function erro(modelo, nome, desejado, obtido, pos)
