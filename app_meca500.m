@@ -254,7 +254,7 @@ atualizar_ganhos();
                 case 'conferir'
                     escrever('> Mesma cadeia em MATLAB puro (Runge-Kutta 4), sem Simulink...');
                     d = meca500_simular_sem_simulink(tarefa, [], o);
-                    escrever(evalc('meca500_graficos(d)'));
+                    escrever(evalc('meca500_graficos(d);'));
                     assignin('base', 'd', d);
                 case 'diagnosticar'
                     diagnosticar();
@@ -377,7 +377,7 @@ atualizar_ganhos();
         if isfolder(pastaCAD)
             movefile(pastaCAD, [pastaCAD '_antigo_' datestr(now, 'yyyymmdd_HHMMSS')]);
         end
-        escrever(evalc('meca500_projeto(0)'));
+        escrever(evalc('meca500_projeto(0);'));
         if bdIsLoaded('Meca500_braco_6GL'), close_system('Meca500_braco_6GL', 0); end
         [~, linhas] = meca500_arquivos_cad();
         escrever(linhas);
@@ -413,7 +413,7 @@ atualizar_ganhos();
         end
         out = evalin('base', 'out'); %#ok<NASGU>
         escrever('> Gerando os graficos (desejado x obtido, erros, torques, termos da dinamica)...');
-        escrever(evalc('meca500_graficos(out)'));
+        escrever(evalc('meca500_graficos(out);'));
     end
 end
 
