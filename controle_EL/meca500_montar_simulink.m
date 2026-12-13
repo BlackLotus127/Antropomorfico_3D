@@ -391,6 +391,25 @@ for k = 1:4
         'sm_lib/Body Elements/Brick Solid', {'BrickDimensions', sprintf('[30 30 %d]', alturaPerna), ...
         'BrickDimensionsUnits', 'mm', 'GraphicDiffuseColor', cinza}, [x y+100*k]);
 end
+
+% Superficie de teste e caminho desejado da ponta, so visuais (STL gerado na
+% hora por meca500_cena_stl), para ver no 3D onde o braco deve passar.
+try
+    arqs = meca500_cena_stl(P);
+    if ~isempty(arqs.superficie)
+        visual_stl(modelo, w, 'Superficie da tarefa', arqs.superficie, '[0.95 0.70 0.30]', 0.6, [x y+480]);
+    end
+    visual_stl(modelo, w, 'Caminho desejado da ponta', arqs.trajetoria, '[0.90 0.10 0.10]', 1, [x+250 y+480]);
+    if any(P.tarefa.tipo == [1 3])   % pedestal: a placa nao fica flutuando sobre a mesa
+        cW = 1000*(P.T_W0(1:3,1:3)*P.tarefa.centro + P.T_W0(1:3,4));
+        h = cW(3) - 3 - 1000*(C.mesaCentroW(3) + C.mesaDim(3)/2);
+        fixo(modelo, w, 'Posicao do pedestal', [cW(1); cW(2); cW(3) - 3 - h/2], 'Pedestal da superficie', ...
+            'sm_lib/Body Elements/Brick Solid', {'BrickDimensions', sprintf('[20 20 %.3f]', h), ...
+            'BrickDimensionsUnits', 'mm', 'GraphicDiffuseColor', cinza}, [x+500 y+480]);
+    end
+catch erroCena
+    warning('Nao consegui colocar a superficie/trajetoria no 3D: %s', erroCena.message);
+end
 if P.tarefa.tipo ~= 4, return; end
 
 % Bercos (anel: raio interno 20 mm, externo 30 mm, altura 15 mm)
@@ -462,6 +481,21 @@ set_param(sb, parametros{:});
 pt = get_param(tr, 'PortHandles');  ps = get_param(sb, 'PortHandles');
 add_line(modelo, w.RConn(1), pt.LConn(1), 'autorouting', 'on');
 add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
+end
+
+function visual_stl(modelo, w, nome, arquivo, cor, opacidade, xy)
+% Solido so visual preso ao World Frame (STL ja em {W}, em metros). Copia um
+% File Solid do braco e troca o arquivo; massa desprezivel (nao entra na dinamica).
+sb = add_block([modelo '/Origem R do link 1'], [modelo '/' nome], ...
+    'Position', [xy(1) xy(2) xy(1)+40 xy(2)+40]);
+set_param(sb, 'ExtGeomFileName', arquivo);
+try, set_param(sb, 'UnitType', 'Custom', 'ExtGeomFileUnits', 'm'); catch, end
+try, set_param(sb, 'InertiaType', 'PointMass', 'Mass', '1e-6', 'MassUnits', 'kg'); catch, end
+try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleVisualProperties'); catch, end
+try, set_param(sb, 'GraphicDiffuseColor', cor); catch, end
+try, set_param(sb, 'GraphicOpacity', num2str(opacidade)); catch, end
+ps = get_param(sb, 'PortHandles');
+add_line(modelo, w.RConn(1), ps.RConn(1), 'autorouting', 'on');
 end
 
 function fn(caminho, pos, codigo, arquivos)

@@ -26,6 +26,9 @@ if nargin < 1 || isempty(modelo), return, end
 % Corrige os caminhos guardados nos solidos do modelo
 if ~bdIsLoaded(modelo), load_system(modelo); end
 blocos = find_system(modelo, 'SearchDepth', 1, 'Type', 'Block');
+% Tambem as pecas visuais da tarefa (superficie e caminho, em controle_EL/cena)
+stl = dir(fullfile(raiz, 'controle_EL', 'cena', '*.stl'));
+candidatos = [arquivos, fullfile(raiz, 'controle_EL', 'cena', {stl.name})];
 trocados = 0;
 for k = 1:numel(blocos)
     try
@@ -34,7 +37,7 @@ for k = 1:numel(blocos)
         continue
     end
     if isempty(atual), continue, end
-    certo = arquivos(strcmpi(cellfun(@nome_arquivo, arquivos, 'UniformOutput', false), nome_arquivo(atual)));
+    certo = candidatos(strcmpi(cellfun(@nome_arquivo, candidatos, 'UniformOutput', false), nome_arquivo(atual)));
     if ~isempty(certo) && ~strcmp(atual, certo{1})
         set_param(blocos{k}, 'ExtGeomFileName', certo{1});
         trocados = trocados + 1;

@@ -4,3 +4,4 @@ Meca500_braco_limpo/
 controle_EL/figuras/
 controle_EL/Meca500_EL_controle.slx
 *.asv
+controle_EL/ultimo_erro.txt

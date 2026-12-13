@@ -210,8 +210,18 @@ atualizar_ganhos();
             switch acao
                 case 'workspace'
                     escrever(sprintf('> Espaco de trabalho - tarefa %d (%s)...', tarefa, nomes{tarefa}));
-                    escrever(evalc('meca500_workspace(tarefa)'));
-                    escrever('  Figura aberta: fronteira do espaco de trabalho, mesa e trajetoria colorida pela margem.');
+                    dW = meca500_workspace(tarefa, [], false);
+                    escrever(sprintf('  Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus: %s.', ...
+                        1000*dW.alcance, dW.margemMin, dW.situacao));
+                    try
+                        meca500_workspace_janela(dW);
+                        escrever(['  Janela aberta: casca 3D e corte por plano (XY/XZ/YZ), como no app de ' ...
+                            'cinematica. Figura do relatorio salva em controle_EL/figuras/00_workspace_tarefa*.png.']);
+                    catch erroJanela
+                        % versao antiga do MATLAB: mostra a figura estatica do relatorio
+                        escrever(['  (janela interativa indisponivel: ' erroJanela.message ')']);
+                        meca500_workspace(tarefa);
+                    end
                 case 'montar'
                     montar(tarefa, o);
                 case 'simular'
@@ -246,9 +256,18 @@ atualizar_ganhos();
                     diagnosticar();
             end
         catch ME
-            escrever(['ERRO: ' ME.message]);
-            uialert(fig, sprintf('%s\n\n(copie esta mensagem se precisar de ajuda)', ME.message), ...
-                'Algo deu errado');
+            % O Simulink junta varios erros em "The following errors were found";
+            % o motivo de verdade fica nas causas (ME.cause). Mostra todas e
+            % grava em controle_EL/ultimo_erro.txt para facilitar mandar.
+            txt = texto_erro(ME, '');
+            escrever(['ERRO: ' txt]);
+            try
+                fid = fopen(fullfile(pasta, 'ultimo_erro.txt'), 'w');
+                fprintf(fid, '%s\n', txt);  fclose(fid);
+            catch
+            end
+            uialert(fig, sprintf(['%s\n\n(texto completo na caixa de registro e em ' ...
+                'controle_EL/ultimo_erro.txt)'], txt), 'Algo deu errado');
         end
         atualizar_pronto();
     end
@@ -403,6 +422,17 @@ function lugar(h, linha, coluna)
 % Posicao explicita na grade (evita sobreposicao).
 h.Layout.Row = linha;
 h.Layout.Column = coluna;
+end
+
+function txt = texto_erro(ME, recuo)
+% Mensagem do erro e de todas as suas causas, em arvore.
+txt = [recuo ME.message];
+try
+    for k = 1:numel(ME.cause)
+        txt = [txt newline texto_erro(ME.cause{k}, [recuo '  -> '])]; %#ok<AGROW>
+    end
+catch
+end
 end
 
 function [pos, compacta, fs] = posicao_janela(tamanho)

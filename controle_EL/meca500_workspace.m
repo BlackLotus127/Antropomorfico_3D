@@ -1,9 +1,12 @@
-function meca500_workspace(superficie, nAmostras)
+function d = meca500_workspace(superficie, nAmostras, mostrar)
 % MECA500_WORKSPACE  Espaco de trabalho do Meca500 calculado a partir da
 % geometria D-H e dos limites das juntas, mostrado ANTES de definir a
 % trajetoria (plano v2, secao 4), com a trajetoria escolhida por cima.
 %
 %   meca500_workspace(1)    % 1 plano, 2 elipsoide, 3 superficie qualquer, 4 ciclo A -> B
+%   d = meca500_workspace(1, 40000, false)  % so grava o PNG e devolve os dados
+%                                           % (usado pela janela interativa
+%                                           %  meca500_workspace_janela)
 %
 % Paineis:
 %   (a) corte radial r-z: pontos alcancaveis, fronteira, mesa e o braco na
@@ -13,7 +16,8 @@ function meca500_workspace(superficie, nAmostras)
 %       ferramenta em alguns pontos (x = tangente, z = -normal, y = z x x)
 %   (d) margem de cada junta aos seus limites ao longo do tempo
 if nargin < 1, superficie = 1; end
-if nargin < 2, nAmostras = 40000; end
+if nargin < 2 || isempty(nAmostras), nAmostras = 40000; end
+if nargin < 3, mostrar = true; end
 P = meca500_parametros(superficie);
 S = P.tarefa;
 zMesa = S.ciclo.mesaCentroW(3) + S.ciclo.mesaDim(3)/2;   % tampo (mesmo z em {W} e {0})
@@ -47,6 +51,7 @@ esq = [squeeze(Ti(1:3,4,:)), Tf(1:3,4)];
 escala = [0 max(30, max(margem))];
 
 fig = meca500_figura(sprintf('Espaco de trabalho do Meca500 - tarefa %d', S.tipo), [1300 820]);
+if ~mostrar, set(fig, 'Visible', 'off'); end
 azulClaro = [0.78 0.85 0.96];  cinza = [0.55 0.55 0.6];
 
 %% (a) corte radial
@@ -132,6 +137,14 @@ if ~exist(pasta, 'dir'), mkdir(pasta); end
 try, print(fig, fullfile(pasta, sprintf('00_workspace_tarefa%d.png', S.tipo)), '-dpng', '-r110'); catch, end
 fprintf('Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus (t = %.2f s): %s.\n', ...
     1000*max(r), mMin, tt(kMin), situacao);
+if ~mostrar, close(fig); end
+
+% Dados para a janela interativa (casca 3D e cortes)
+% margem posicional de cada amostra: juntas 1 a 3 (as do punho mudam pouco a posicao)
+mAmostra = rad2deg(min(min(Q(1:3,:) - P.qmin(1:3), P.qmax(1:3) - Q(1:3,:)), [], 1));
+d = struct('P', P, 'pts', pts, 'margemAmostra', mAmostra, 'acima', acima, ...
+    'zMesa', zMesa, 'traj', traj, 'margemTraj', margem, 'tt', tt, 'esq', esq, ...
+    'alcance', max(r), 'margemMin', mMin, 'situacao', situacao, 'nome', nomes{S.tipo});
 end
 
 function b = fronteira(x, y)

@@ -19,6 +19,8 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado, elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
+| `controle_EL/meca500_workspace_janela.m` | Janela interativa do espaço de trabalho (casca 3D e corte/projeção por plano XY, XZ ou YZ), no estilo do app de cinemática |
+| `controle_EL/meca500_cena_stl.m` | Gera a superfície de teste e o caminho desejado (STL em `controle_EL/cena`) que aparecem no 3D do Simulink |
 | `controle_EL/meca500_workspace.m` | Espaço de trabalho (corte radial, vista de cima, 3D com a mesa e margem de cada junta aos limites) com a trajetória sobreposta |
 | `controle_EL/meca500_carga.m` | Peso e inércia da bolinha vistos pelo robô (tarefa 4) |
 | `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |
@@ -60,6 +62,22 @@ A caixa de baixo mostra o que está acontecendo. Se der erro, a mensagem aparece
 - **Tela:** a central e todas as figuras leem o tamanho do monitor (`meca500_tela`, `meca500_figura`). Em notebooks pequenos elas encolhem e ficam centralizadas; em telas grandes crescem um pouco. A fonte e as alturas dos botões acompanham o tamanho. Os PNG salvos têm sempre o mesmo tamanho, qualquer que seja a tela.
 - **Pasta:** o modelo do Simulink (inclusive o modelo pronto) corrige sozinho, ao abrir e ao rodar, os caminhos dos arquivos STEP do CAD para a pasta onde o projeto estiver.
 - **Versão:** MATLAB R2018b ou mais novo, com Simulink, Simscape e Simscape Multibody.
+
+## Baixar com a pasta chamada `Antropomorfico_3D`
+
+O botão **Code → Download ZIP** do GitHub sempre põe `-main` no fim do nome da pasta (`Antropomorfico_3D-main`); isso é do GitHub e não dá para mudar pelo repositório. Para a pasta vir só como `Antropomorfico_3D`, use um destes jeitos:
+
+1. **Direto no MATLAB Online (mais fácil):** abra o link abaixo. Ele copia o repositório para o MATLAB Drive na pasta `Antropomorfico_3D`.
+   https://matlab.mathworks.com/open/github/v1?repo=BlackLotus127/Antropomorfico_3D
+2. **Pela Command Window** (MATLAB R2023b ou mais novo), na pasta onde quer o projeto:
+   ```matlab
+   gitclone("https://github.com/BlackLotus127/Antropomorfico_3D.git");
+   cd Antropomorfico_3D
+   app_meca500
+   ```
+3. **Download ZIP:** depois de descompactar, renomeie `Antropomorfico_3D-main` para `Antropomorfico_3D`.
+
+O nome da pasta não importa para o código: os caminhos são montados a partir de onde os arquivos estão. Então qualquer um dos três jeitos funciona igual.
 
 ## Como rodar no MATLAB Online
 
