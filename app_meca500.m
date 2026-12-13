@@ -30,8 +30,12 @@ if isscalar(central) && isgraphics(central, 'figure')
 end
 
 %% Tamanho da janela pela resolucao do monitor (telas pequenas/notebooks)
-[pos, compacta, fs] = posicao_janela([1120 720]);   % fonte base fs
-px = @(v) round(v*fs/13);    % alturas fixas acompanham a fonte (telas grandes/pequenas)
+% A central e uma "pagina" de tamanho fixo (1120 x 660 em fonte 13): nada
+% encolhe nem some ao diminuir a janela; se a janela ficar menor que a
+% pagina, aparecem barras de rolagem. Em telas pequenas a pagina inteira
+% (fonte e alturas) e reduzida para caber.
+[pos, fs] = posicao_janela();
+px = @(v) round(v*fs/13);
 cor.fundo  = [.10 .11 .13];  cor.painel = [.14 .15 .18];
 cor.texto  = [.92 .92 .92];  cor.suave  = [.70 .72 .76];  cor.azul = [.35 .75 1];
 
@@ -40,12 +44,12 @@ fig = uifigure('Name', 'Meca500 - Central do antropomorfico (6 GL)', ...
 central = fig;
 
 g = grade(fig, [3 1], cor.fundo);
-g.RowHeight = {px(70), '1x', px(150 - 30*compacta)};
+g.RowHeight = {px(66), px(410), px(130)};
 g.Padding = [14 14 14 14];  g.RowSpacing = 10;
 try, g.Scrollable = 'on'; catch, end
 
 % Cabecalho
-cab = grade(g, [2 1], cor.fundo);  cab.RowHeight = {px(34), px(24)};
+cab = grade(g, [2 1], cor.fundo);  cab.RowHeight = {px(36), px(22)};
 cab.Padding = [0 0 0 0];  cab.RowSpacing = 2;  lugar(cab, 1, 1);
 lugar(uilabel(cab, 'Text', 'Meca500 - robo antropomorfico (6 GL) no Simulink', ...
     'FontSize', fs + 9, 'FontWeight', 'bold', 'FontColor', cor.texto), 1, 1);
@@ -54,7 +58,7 @@ lugar(uilabel(cab, 'Text', ['Planejamento -> Cinematica Inversa -> Controlador (
     'FontSize', fs - 1, 'FontColor', cor.azul), 2, 1);
 
 % Corpo: escolha (esquerda) e execucao (direita)
-corpo = grade(g, [1 2], cor.fundo);  corpo.ColumnWidth = {'1x', '1x'};
+corpo = grade(g, [1 2], cor.fundo);  corpo.ColumnWidth = {px(530), px(548)};
 corpo.Padding = [0 0 0 0];  corpo.ColumnSpacing = 14;  lugar(corpo, 2, 1);
 
 % ---- Painel 1: escolha da movimentacao e dos ganhos
@@ -62,7 +66,7 @@ p1 = uipanel(corpo, 'Title', '1) ESCOLHA A MOVIMENTACAO', 'ForegroundColor', cor
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p1, 1, 1);
 e = grade(p1, [9 2], cor.painel);
-e.RowHeight = {px(30), '1x', px(22), px(30), px(30), px(30), px(30), px(26), 4};
+e.RowHeight = {px(30), px(48), px(22), px(30), px(30), px(30), px(30), px(26), 4};
 e.ColumnWidth = {'1x', '1x'};  e.Padding = [14 10 14 10];  e.RowSpacing = 6;
 
 tarefas = {'1 - Plano inclinado', '2 - Elipsoide', '3 - Superficie qualquer (ondulada)', ...
@@ -101,7 +105,7 @@ p2 = uipanel(corpo, 'Title', '2) EXECUTE NA ORDEM', 'ForegroundColor', [1 .72 .2
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p2, 1, 2);
 b = grade(p2, [8 1], cor.painel);
-b.RowHeight = {'1x', '1x', '1x', '1x', '1.2x', px(22), px(32), px(32)};
+b.RowHeight = {px(40), px(40), px(40), px(40), px(46), px(22), px(34), px(34)};
 b.Padding = [14 10 14 10];  b.RowSpacing = 8;
 
 bWs   = botao(b, '1. Ver espaco de trabalho (antes da trajetoria)', [.08 .36 .63], @(~,~) executar('workspace'), 1, 1);
@@ -279,7 +283,7 @@ atualizar_ganhos();
 
     function montar(tarefa, o)
         escrever(sprintf('> Montando o Simulink da tarefa %d (na 1a vez extrai o CAD, demora)...', tarefa));
-        escrever(evalc('meca500_montar_simulink(tarefa, o)'));
+        escrever(evalc('meca500_montar_simulink(tarefa, o);'));
         atual = struct('nome', 'Meca500_EL_controle', 'tarefa', tarefa, 'o', o);
         simulouOk = false;
     end
@@ -435,15 +439,14 @@ catch
 end
 end
 
-function [pos, compacta, fs] = posicao_janela(tamanho)
-% Ajusta a janela a qualquer monitor (notebook, Full HD, 4K, MATLAB Online):
-% usa ~65% x 80% da tela, sem passar de 1,4x o tamanho ideal, sem sair da tela,
-% e centraliza. A fonte acompanha o tamanho da janela.
+function [pos, fs] = posicao_janela()
+% Le o monitor (pixels) e escolhe a fonte: 13 em telas normais, 11 em telas
+% pequenas (a pagina toda encolhe junto). A janela abre do tamanho da pagina,
+% centralizada, sem passar da tela.
 area = meca500_tela();
-w = min([max(tamanho(1), 0.65*area(3)), 1.4*tamanho(1), area(3) - 40]);
-h = min([max(tamanho(2), 0.80*area(4)), 1.4*tamanho(2), area(4) - 90]);
-w = round(w);  h = round(h);
+fs = 13;
+if area(3) < 1180 || area(4) < 760, fs = 11; end
+w = min(round(1120*fs/13), area(3) - 40);
+h = min(round(660*fs/13), area(4) - 90);
 pos = [area(1) + (area(3) - w)/2, area(2) + max(10, (area(4) - h)/2 - 15), w, h];
-compacta = h < 700 || w < 1100;
-fs = round(min(15, max(10, 13*min(w/tamanho(1), h/tamanho(2)))));
 end
