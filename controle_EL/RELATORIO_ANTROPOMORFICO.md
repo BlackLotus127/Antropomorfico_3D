@@ -165,6 +165,8 @@ $$E_c = \tfrac12\sum_{p=1}^{6}\sum_{j=1}^{p}\sum_{k=1}^{p}\mathrm{Tr}\!\left(U_{
 
 com $g = [0\;0\;-9{,}80665\;0]^T$.
 
+**Inércia dos atuadores.** $I_{i(act)} = n_i^2 J_{m,i}$ é a inércia do rotor do motor (mais o gerador de onda do redutor), $J_{m,i}$, vista do lado da junta através da redução $n_i$. A Mecademic não publica esses dados do Meca500, então foram usadas **estimativas**: $J_m = 4\times10^{-7}$ kg·m² nas juntas 1–3, $1\times10^{-7}$ kg·m² no punho (4–6) e $n = 100$ em todas, o que dá $I_{act} = [4\;4\;4\;1\;1\;1]\times10^{-3}$ kg·m² (`P.Jmotor`, `P.reducao` em `meca500_parametros.m`). Esse termo entra só na diagonal de $M$ e não depende da pose. Nas juntas do punho, cujos elos são leves, ele domina a inércia vista pelo controlador, o que é típico de robôs com redutor.
+
 ### 7.5 Equação de movimento e termos separados
 
 $$\tau_i + Q_{ext,i} = \underbrace{\sum_j D_{ij}\ddot q_j + I_{i(act)}\ddot q_i}_{\text{inercial } (M\ddot q)} + \underbrace{\sum_j D_{ijj}\dot q_j^2}_{H_1:\ \text{centrífugo}} + \underbrace{\sum_{j\ne k} D_{ijk}\dot q_j\dot q_k}_{H_2:\ \text{Coriolis}} + \underbrace{B_i\dot q_i}_{D:\ \text{atrito}} + \underbrace{D_i}_{G:\ \text{gravitacional}}$$

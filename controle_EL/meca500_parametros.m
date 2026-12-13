@@ -71,7 +71,16 @@ for i = 1:6
 end
 P.g    = [0; 0; -9.80665];   % gravidade em {0} (z_0 para cima)
 P.B    = 0.01*ones(6,1);     % atrito viscoso D = B.*dq [N.m.s/rad] (estimativa)
-P.Iact = zeros(6,1);         % inercia refletida dos atuadores [kg.m^2]
+% Inercia dos atuadores refletida na junta: Iact = n^2 * Jm (Niku, Cap. 4,
+% termo Ii(act) da energia cinetica). A Mecademic nao publica os dados dos
+% motores do Meca500, entao os valores abaixo sao ESTIMATIVAS (ordem de
+% grandeza de servomotores BLDC pequenos com redutor harmonico):
+%   Jm : rotor do motor + gerador de onda do redutor [kg.m^2]
+%        J1-J3 (motores maiores) 4e-7; J4-J6 (punho, motores menores) 1e-7
+%   n  : reducao 100:1 em todas as juntas
+P.Jmotor  = [4e-7; 4e-7; 4e-7; 1e-7; 1e-7; 1e-7];
+P.reducao = 100*ones(6,1);
+P.Iact = P.reducao.^2 .* P.Jmotor;   % [4 4 4 1 1 1]*1e-3 kg.m^2
 
 % Esforco externo na ponta da ferramenta (em {0}), entra como
 % Qext = JL' * F + JA' * Mom (quadro de 09/11).
