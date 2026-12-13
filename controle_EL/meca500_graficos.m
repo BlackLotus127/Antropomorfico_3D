@@ -35,7 +35,7 @@ figura(t, d.tauc, d.taucalc, '\tau_c (saida do controlador)', '\tau calculado em
     '\tau [N.m]', 'Torque de controle x torque calculado', nomesJ, pastaFiguras, '07_torque');
 
 % Termos da dinamica separados
-f = figure('Name', 'Termos da dinamica', 'Color', 'w', 'Position', [50 50 1200 800]);
+f = meca500_figura('Termos da dinamica', [1200 800]);
 termos = {d.Mddq, d.H1, d.H2, d.D, d.G};
 rot = {'inercial M ddq', 'centrifugo H1', 'Coriolis H2', 'atrito D', 'gravitacional G'};
 for j = 1:6
@@ -47,7 +47,7 @@ end
 salvar(f, pastaFiguras, '08_termos_dinamica');
 
 % Preponderancia: valor RMS de cada termo em cada junta
-f = figure('Name', 'Preponderancia dos termos', 'Color', 'w', 'Position', [60 60 900 450]);
+f = meca500_figura('Preponderancia dos termos', [900 450]);
 rms = zeros(6, numel(termos));
 for k = 1:numel(termos), rms(:,k) = sqrt(mean(termos{k}.^2, 2)); end
 bar(rms); set(gca, 'YScale', 'log'); grid on;
@@ -60,7 +60,7 @@ fprintf('%10s %10s %10s %10s %10s\n', 'inercial', 'centrif.', 'Coriolis', 'atrit
 fprintf('%10.2e %10.2e %10.2e %10.2e %10.2e\n', rms.');
 
 % Caminho da ponta
-f = figure('Name', 'Caminho da ponta', 'Color', 'w', 'Position', [70 70 800 600]);
+f = meca500_figura('Caminho da ponta', [800 600]);
 plot3(d.pd(1,:), d.pd(2,:), d.pd(3,:), 'k--', 'LineWidth', 1.5); hold on;
 plot3(d.p(1,:), d.p(2,:), d.p(3,:), 'r', 'LineWidth', 1.2);
 axis equal; grid on; xlabel('x_0 [m]'); ylabel('y_0 [m]'); zlabel('z_0 [m]');
@@ -89,7 +89,7 @@ figura(t, Ecart, [], 'erro (desejado - obtido)', '', '', ...
 
 % Rotina automatica dos ganhos: resposta do erro de cada junta
 c = Pc.ctrl;
-f = figure('Name', 'Ganhos automaticos', 'Color', 'w', 'Position', [80 80 900 450]);
+f = meca500_figura('Ganhos automaticos', [900 450]);
 tt = linspace(0, 3*c.ts, 600);
 plot(tt, resposta(tt, c.wn, c.zeta), 'b', 'LineWidth', 1.5); hold on; grid on;
 plot(tt([1 end]), c.criterio*[1 1], 'k--', tt([1 end]), -c.criterio*[1 1], 'k--');
@@ -103,7 +103,7 @@ salvar(f, pastaFiguras, '13_ganhos');
 
 % Tarefa 4: forca/momento da bolinha na ponta e instante de pega/soltura
 if isfield(d, 'FM') && any(d.FM(:) ~= 0)
-    f = figure('Name', 'Carga da bolinha', 'Color', 'w', 'Position', [90 90 1000 600]);
+    f = meca500_figura('Carga da bolinha', [1000 600]);
     subplot(3,1,1); plot(t, d.FM(1:3,:), 'LineWidth', 1.3); grid on;
     ylabel('F [N]'); legend('F_x', 'F_y', 'F_z', 'Location', 'best');
     title('Esforco da bolinha na ponta: F = m(g - a), M = r z_T x F  ->  Qext = J^T[F; M]');
@@ -120,7 +120,7 @@ fprintf('Figuras salvas em %s\n', pastaFiguras);
 end
 
 function figura(t, A, B, la, lb, yl, tit, nomes, pasta, arq)
-f = figure('Name', tit, 'Color', 'w', 'Position', [40 40 1200 800]);
+f = meca500_figura(tit, [1200 800]);
 for j = 1:6
     subplot(3, 2, j); hold on; grid on;
     plot(t, A(j,:), 'b', 'LineWidth', 1.4);

@@ -13,6 +13,14 @@ raiz = fileparts(mfilename('fullpath'));
 pasta = fullfile(raiz, 'controle_EL');
 addpath(pasta, raiz);
 
+% A central usa uigridlayout (MATLAB R2018b ou mais novo). Em versao antiga,
+% avisa em vez de quebrar.
+try, velho = verLessThan('matlab', '9.5'); catch, velho = false; end
+if velho
+    error(['Esta central precisa do MATLAB R2018b ou mais novo (este e o %s). ' ...
+        'Use o MATLAB Online ou rode os passos pela Command Window (ver README).'], version('-release'));
+end
+
 % Rodar de novo traz a janela existente para frente.
 persistent central
 if isscalar(central) && isgraphics(central, 'figure')
@@ -22,8 +30,8 @@ if isscalar(central) && isgraphics(central, 'figure')
 end
 
 %% Tamanho da janela pela resolucao do monitor (telas pequenas/notebooks)
-[pos, compacta] = posicao_janela([1120 720]);
-fs = 13 - 2*compacta;                       % fonte base
+[pos, compacta, fs] = posicao_janela([1120 720]);   % fonte base fs
+px = @(v) round(v*fs/13);    % alturas fixas acompanham a fonte (telas grandes/pequenas)
 cor.fundo  = [.10 .11 .13];  cor.painel = [.14 .15 .18];
 cor.texto  = [.92 .92 .92];  cor.suave  = [.70 .72 .76];  cor.azul = [.35 .75 1];
 
@@ -32,12 +40,12 @@ fig = uifigure('Name', 'Meca500 - Central do antropomorfico (6 GL)', ...
 central = fig;
 
 g = grade(fig, [3 1], cor.fundo);
-g.RowHeight = {70, '1x', 150 - 30*compacta};
+g.RowHeight = {px(70), '1x', px(150 - 30*compacta)};
 g.Padding = [14 14 14 14];  g.RowSpacing = 10;
 try, g.Scrollable = 'on'; catch, end
 
 % Cabecalho
-cab = grade(g, [2 1], cor.fundo);  cab.RowHeight = {34, 24};
+cab = grade(g, [2 1], cor.fundo);  cab.RowHeight = {px(34), px(24)};
 cab.Padding = [0 0 0 0];  cab.RowSpacing = 2;  lugar(cab, 1, 1);
 lugar(uilabel(cab, 'Text', 'Meca500 - robo antropomorfico (6 GL) no Simulink', ...
     'FontSize', fs + 9, 'FontWeight', 'bold', 'FontColor', cor.texto), 1, 1);
@@ -54,7 +62,7 @@ p1 = uipanel(corpo, 'Title', '1) ESCOLHA A MOVIMENTACAO', 'ForegroundColor', cor
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p1, 1, 1);
 e = grade(p1, [9 2], cor.painel);
-e.RowHeight = {30, '1x', 22, 30, 30, 30, 30, 26, 4};
+e.RowHeight = {px(30), '1x', px(22), px(30), px(30), px(30), px(30), px(26), 4};
 e.ColumnWidth = {'1x', '1x'};  e.Padding = [14 10 14 10];  e.RowSpacing = 6;
 
 tarefas = {'1 - Plano inclinado', '2 - Elipsoide', '3 - Superficie qualquer (ondulada)', ...
@@ -93,7 +101,7 @@ p2 = uipanel(corpo, 'Title', '2) EXECUTE NA ORDEM', 'ForegroundColor', [1 .72 .2
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p2, 1, 2);
 b = grade(p2, [8 1], cor.painel);
-b.RowHeight = {'1x', '1x', '1x', '1x', '1.2x', 22, 32, 32};
+b.RowHeight = {'1x', '1x', '1x', '1x', '1.2x', px(22), px(32), px(32)};
 b.Padding = [14 10 14 10];  b.RowSpacing = 8;
 
 bWs   = botao(b, '1. Ver espaco de trabalho (antes da trajetoria)', [.08 .36 .63], @(~,~) executar('workspace'), 1, 1);
@@ -397,15 +405,15 @@ h.Layout.Row = linha;
 h.Layout.Column = coluna;
 end
 
-function [pos, compacta] = posicao_janela(tamanho)
-% Le a resolucao do monitor (pixels) e ajusta/centraliza a janela, para que
-% nada fique escondido em telas pequenas (pedido do plano v2).
-raiz = groot;  unidade = raiz.Units;  raiz.Units = 'pixels';
-mon = raiz.MonitorPositions;  raiz.Units = unidade;
-if isempty(mon), mon = get(0, 'ScreenSize'); end
-area = mon(1,:);
-w = min(tamanho(1), area(3) - 60);
-h = min(tamanho(2), area(4) - 110);
-pos = [area(1) + (area(3) - w)/2, area(2) + (area(4) - h)/2 + 20, w, h];
-compacta = area(4) < 820 || area(3) < 1280;
+function [pos, compacta, fs] = posicao_janela(tamanho)
+% Ajusta a janela a qualquer monitor (notebook, Full HD, 4K, MATLAB Online):
+% usa ~65% x 80% da tela, sem passar de 1,4x o tamanho ideal, sem sair da tela,
+% e centraliza. A fonte acompanha o tamanho da janela.
+area = meca500_tela();
+w = min([max(tamanho(1), 0.65*area(3)), 1.4*tamanho(1), area(3) - 40]);
+h = min([max(tamanho(2), 0.80*area(4)), 1.4*tamanho(2), area(4) - 90]);
+w = round(w);  h = round(h);
+pos = [area(1) + (area(3) - w)/2, area(2) + max(10, (area(4) - h)/2 - 15), w, h];
+compacta = h < 700 || w < 1100;
+fs = round(min(15, max(10, 13*min(w/tamanho(1), h/tamanho(2)))));
 end

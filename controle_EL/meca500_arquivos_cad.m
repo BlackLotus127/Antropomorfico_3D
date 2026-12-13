@@ -34,8 +34,7 @@ for k = 1:numel(blocos)
         continue
     end
     if isempty(atual), continue, end
-    [~, n, e] = fileparts(atual);
-    certo = arquivos(strcmpi(cellfun(@nome_arquivo, arquivos, 'UniformOutput', false), [n e]));
+    certo = arquivos(strcmpi(cellfun(@nome_arquivo, arquivos, 'UniformOutput', false), nome_arquivo(atual)));
     if ~isempty(certo) && ~strcmp(atual, certo{1})
         set_param(blocos{k}, 'ExtGeomFileName', certo{1});
         trocados = trocados + 1;
@@ -47,8 +46,9 @@ end
 end
 
 function n = nome_arquivo(caminho)
-[~, a, b] = fileparts(caminho);
-n = [a b];
+% Nome do arquivo sem a pasta. Aceita \ e / (um modelo salvo no Windows
+% guarda "C:\...\Link 1.stp"; no Linux/macOS o fileparts nao separaria).
+n = regexprep(caminho, '^.*[\\/]', '');
 end
 
 function [estado, bom] = conferir(arquivo)

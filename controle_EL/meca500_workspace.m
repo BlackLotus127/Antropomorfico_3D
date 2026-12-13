@@ -46,8 +46,7 @@ rt = sqrt(traj(1,:).^2 + traj(2,:).^2);
 esq = [squeeze(Ti(1:3,4,:)), Tf(1:3,4)];
 escala = [0 max(30, max(margem))];
 
-fig = figure('Name', sprintf('Espaco de trabalho do Meca500 - tarefa %d', S.tipo), ...
-    'Color', 'w', 'Position', [40 40 1300 820]);
+fig = meca500_figura(sprintf('Espaco de trabalho do Meca500 - tarefa %d', S.tipo), [1300 820]);
 azulClaro = [0.78 0.85 0.96];  cinza = [0.55 0.55 0.6];
 
 %% (a) corte radial
@@ -62,9 +61,10 @@ plot(sqrt(esq(1,:).^2 + esq(2,:).^2), esq(3,:), 'k-o', 'LineWidth', 2.5, 'Marker
 scatter(rt, traj(3,:), 14, margem, 'filled');
 xlabel('r = sqrt(x_0^2 + y_0^2) [m]'); ylabel('z_0 [m]');
 title('(a) Corte radial (simetria em J1)');
+xlim([-0.45, 1.1*max(r)]);   % espaco vazio a esquerda para a legenda
 lg = legend({'alcancavel', 'abaixo do tampo (colidiria)', 'fronteira', 'tampo da mesa', ...
-    'braco na pose inicial', 'trajetoria'}, 'Location', 'southoutside', 'FontSize', 8);
-try, lg.NumColumns = 3; catch, end
+    'braco na pose inicial', 'trajetoria'}, 'Location', 'northwest', 'FontSize', 7);
+% canto vazio do corte (r < 0): nao cobre os pontos nem o grafico de baixo
 colormap(gca, mapa());  caxis(escala);
 cb = colorbar; ylabel(cb, 'margem aos limites [graus]');
 

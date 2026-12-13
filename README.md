@@ -21,6 +21,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
 | `controle_EL/meca500_workspace.m` | Espaço de trabalho (corte radial, vista de cima, 3D com a mesa e margem de cada junta aos limites) com a trajetória sobreposta |
 | `controle_EL/meca500_carga.m` | Peso e inércia da bolinha vistos pelo robô (tarefa 4) |
+| `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |
 | `controle_EL/meca500_arquivos_cad.m` | Confere os arquivos STEP do CAD e corrige os caminhos dentro do `.slx` |
 | `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
@@ -52,6 +53,13 @@ Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `a
    - Conferir sem Simulink (a mesma cadeia em MATLAB puro)
 
 A caixa de baixo mostra o que está acontecendo. Se der erro, a mensagem aparece numa janela para copiar. O tamanho da central se ajusta à resolução do monitor.
+
+## Roda em qualquer PC
+
+- **Sistema:** Windows, macOS, Linux ou MATLAB Online. Todos os caminhos são montados com `fullfile`, e os arquivos `.m` só têm caracteres ASCII, então não há problema de acentuação entre sistemas.
+- **Tela:** a central e todas as figuras leem o tamanho do monitor (`meca500_tela`, `meca500_figura`). Em notebooks pequenos elas encolhem e ficam centralizadas; em telas grandes crescem um pouco. A fonte e as alturas dos botões acompanham o tamanho. Os PNG salvos têm sempre o mesmo tamanho, qualquer que seja a tela.
+- **Pasta:** o modelo do Simulink (inclusive o modelo pronto) corrige sozinho, ao abrir e ao rodar, os caminhos dos arquivos STEP do CAD para a pasta onde o projeto estiver.
+- **Versão:** MATLAB R2018b ou mais novo, com Simulink, Simscape e Simscape Multibody.
 
 ## Como rodar no MATLAB Online
 
