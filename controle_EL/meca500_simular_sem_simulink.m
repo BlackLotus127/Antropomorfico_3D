@@ -42,8 +42,8 @@ q = x(1:6); dq = x(7:12);
 % Planejar a tarefa
 [T0T, V, W, A, Alfa, s] = meca500_tarefa(t, P);
 % Cinematica inversa: posicao, velocidade e aceleracao
-[qd, ok] = meca500_ci(T0T, P, qant);
-if ~ok, qd = qant; end
+[qd, ok] = meca500_ci(T0T, P, q);   % igual ao bloco: referencia = q atual
+if ~ok, qd = q; end
 J = meca500_jacobiano(qd, zeros(6,1), P);
 dqd = J\[V; W];
 [J, Jp] = meca500_jacobiano(qd, dqd, P);
