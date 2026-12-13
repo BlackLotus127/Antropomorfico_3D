@@ -43,6 +43,18 @@ meca500_graficos(out)              % figuras em controle_EL/figuras
 
 Na primeira execução, `meca500_montar_simulink` chama `meca500_projeto(0)` para extrair o CAD e gerar o modelo 3D. Isso cria a pasta `Meca500_braco_limpo/`.
 
+### Blocos do Simulink (`Meca500_EL_controle.slx`)
+
+| Bloco | O que faz |
+|---|---|
+| Planejar a Tarefa | Pose desejada `0T_T(t)`, V, W, A, α na superfície |
+| **Cinemática Inversa q_d** | `0T_T → q_d` (analítica) |
+| Velocidades / Acelerações | `dq_d = J⁻¹[V;W]`, `ddq_d = J⁻¹([A;α] − J̇ dq_d)` |
+| **Controlador (dinâmica inversa)** | `τc = M[ddq_d + Kd ė + Kp e] + H1 + H2 + D + G − Qext` |
+| **Planta (dinâmica direta)** | `ddq = M⁻¹(τc − H1 − H2 − D − G + Qext)` → integradores → modelo 3D |
+| **Cinemática Direta (q → 0T_T)** | Pose obtida da ponta a partir do `q` integrado; erros de posição e orientação |
+| Torque calculado em q_d | Dinâmica inversa na trajetória desejada (comparação com τc) |
+
 Para mudar os ganhos (tempo de acomodação, 2% ou 5%, ζ), a incerteza do modelo ou a força externa, edite os campos `P.ctrl.*`, `P.Fext` e `P.Mext` em `meca500_parametros.m` e rode `meca500_montar_simulink` de novo.
 
 As antigas funções de cálculo (`meca500_projeto('calculos', q, dq, ddq)`) continuam no arquivo e conferem com a nova dinâmica.
