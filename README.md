@@ -20,7 +20,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado, elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
 | `controle_EL/meca500_workspace.m` | Espaço de trabalho (antes da trajetória) com a trajetória sobreposta |
-| `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D |
+| `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
 | `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |

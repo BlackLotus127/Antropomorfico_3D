@@ -12,6 +12,9 @@ function modelo = meca500_montar_simulink(superficie)
 %
 % Requisitos: Simulink, Simscape, Simscape Multibody. O modelo 3D vem de
 % ../meca500_projeto.m (montado automaticamente se ainda nao existir).
+% Todas as contas dependentes do tempo ficam DENTRO dos blocos do modelo
+% (o codigo das funcoes e copiado para cada bloco MATLAB Function). Os .m
+% da pasta servem para os parametros constantes, testes e graficos.
 % Nenhuma junta e acionada por trajetoria pronta: o movimento sai da
 % integracao de ddq = M^-1(tau_c - H1 - H2 - D - G + Qext). O modelo CAD
 % apenas recebe q integrado, para visualizacao 3D.
@@ -69,17 +72,17 @@ y0 = 600;
 blk = @(n) [modelo '/' n];
 add_block('simulink/Sources/Clock', blk('t'), 'Position', [30 y0+80 60 y0+110]);
 
-fn(blk('Planejar a Tarefa'), [120 y0 300 y0+190], codigo_planejar());
-fn(blk('Cinematica Inversa q_d'), [400 y0 580 y0+60], codigo_ci());
-fn(blk('Velocidades dq_d = J^-1 [V; W]'), [400 y0+90 580 y0+170], codigo_vel());
-fn(blk('Aceleracoes ddq_d = J^-1([A; alfa] - dJ dq_d)'), [400 y0+200 580 y0+300], codigo_acel());
-fn(blk('Controlador (dinamica inversa)'), [700 y0 900 y0+300], codigo_controlador());
-fn(blk('Planta (dinamica direta)'), [1000 y0 1200 y0+300], codigo_planta());
+fn(blk('Planejar a Tarefa'), [120 y0 300 y0+190], codigo_planejar(), {'meca500_tarefa'});
+fn(blk('Cinematica Inversa q_d'), [400 y0 580 y0+60], codigo_ci(), {'meca500_ci','meca500_cd','meca500_dh_A'});
+fn(blk('Velocidades dq_d = J^-1 [V; W]'), [400 y0+90 580 y0+170], codigo_vel(), {'meca500_jacobiano','meca500_cd','meca500_dh_A'});
+fn(blk('Aceleracoes ddq_d = J^-1([A; alfa] - dJ dq_d)'), [400 y0+200 580 y0+300], codigo_acel(), {'meca500_jacobiano','meca500_cd','meca500_dh_A'});
+fn(blk('Controlador (dinamica inversa)'), [700 y0 900 y0+300], codigo_controlador(), {'meca500_dinamica','meca500_jacobiano','meca500_cd','meca500_dh_A'});
+fn(blk('Planta (dinamica direta)'), [1000 y0 1200 y0+300], codigo_planta(), {'meca500_dinamica','meca500_jacobiano','meca500_cd','meca500_dh_A'});
 add_block('simulink/Continuous/Integrator', blk('Integrador dq'), ...
     'Position', [1280 y0+20 1320 y0+60], 'InitialCondition', 'P.dq0');
 add_block('simulink/Continuous/Integrator', blk('Integrador q'), ...
     'Position', [1380 y0+20 1420 y0+60], 'InitialCondition', 'P.q0');
-fn(blk('Torque calculado em q_d'), [700 y0+360 900 y0+460], codigo_torque_calculado());
+fn(blk('Torque calculado em q_d'), [700 y0+360 900 y0+460], codigo_torque_calculado(), {'meca500_dinamica','meca500_jacobiano','meca500_cd','meca500_dh_A'});
 
 L = @(a, b) add_line(modelo, a, b, 'autorouting', 'on');
 L('t/1', 'Planejar a Tarefa/1');
@@ -172,6 +175,8 @@ set_param(modelo, 'StopTime', num2str(S.tInicio + S.duracao + S.tFinal), ...
 % Ao abrir/rodar: pasta no path e P no workspace (se ainda nao existir).
 set_param(modelo, 'InitFcn', ['addpath(fileparts(get_param(bdroot,''FileName'')));' ...
     ' if ~exist(''P'',''var''), P = meca500_parametros(1); end']);
+% Nenhum bloco chama arquivo .m externo durante a simulacao: o codigo foi
+% copiado para dentro dos blocos (ver fn). O InitFcn so carrega P.
 save_system(modelo, saida);
 open_system(modelo);
 fprintf('Modelo pronto: %s\nClique em Run. Depois: meca500_graficos(out)\n', saida);
@@ -214,8 +219,19 @@ add_line(modelo, anterior.RConn(1), a.LConn(1), 'autorouting', 'on');
 add_line(modelo, a.RConn(1), f.RConn(1), 'autorouting', 'on');
 end
 
-function fn(caminho, pos, codigo)
-% Cria um bloco MATLAB Function com o codigo dado; "P" vira parametro.
+function fn(caminho, pos, codigo, arquivos)
+% Cria um bloco MATLAB Function. O codigo de TODAS as funcoes usadas
+% (cinematica, Jacobiano, dinamica de Euler-Lagrange, planejamento) e
+% copiado para DENTRO do bloco como funcoes locais: o modelo .slx fica
+% autocontido e toda a conta roda no Simulink. De fora vem so "P"
+% (parametros constantes), declarado como parametro do bloco.
+pasta = fileparts(mfilename('fullpath'));
+codigo = sprintf('%s\nend\n', codigo);   % todas as funcoes terminam com end
+for k = 1:numel(arquivos)
+    texto = fileread(fullfile(pasta, [arquivos{k} '.m']));
+    codigo = sprintf('%s\n\n%%%% ===== %s (copiado de %s.m) =====\n%s', ...
+        codigo, arquivos{k}, arquivos{k}, texto);
+end
 add_block('simulink/User-Defined Functions/MATLAB Function', caminho, 'Position', pos);
 rt = sfroot;
 ch = rt.find('-isa', 'Stateflow.EMChart', 'Path', caminho);
