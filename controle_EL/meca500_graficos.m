@@ -7,7 +7,8 @@ function d = meca500_graficos(entrada, pastaFiguras)
 % Gera: desejado x obtido (q, dq, ddq), erros (e, de, dde), torque de
 % controle x torque calculado, termos da dinamica separados (inercial,
 % centrifugo, Coriolis, atrito, gravitacional) com a parcela de cada um, e
-% o caminho da ponta. As figuras sao salvas em PNG em pastaFiguras.
+% o caminho da ponta, deslocamentos/angulos da ponta (desejado x obtido),
+% erro da ponta e a resposta dos ganhos automaticos. As figuras sao salvas em PNG em pastaFiguras.
 if nargin < 2, pastaFiguras = fullfile(fileparts(mfilename('fullpath')), 'figuras'); end
 if ~exist(pastaFiguras, 'dir'), mkdir(pastaFiguras); end
 if isstruct(entrada) && isfield(entrada, 'qd')
@@ -66,6 +67,40 @@ axis equal; grid on; xlabel('x_0 [m]'); ylabel('y_0 [m]'); zlabel('z_0 [m]');
 legend('desejado', 'obtido'); title('Ponta da ferramenta em {0}');
 salvar(f, pastaFiguras, '10_caminho');
 
+% Deslocamentos e angulos da ponta (cinematica direta de q_d e de q)
+Pc = meca500_parametros(1);   % so a geometria (D-H, ferramenta) e usada aqui
+nt = numel(t);
+Xd = zeros(6, nt); X = zeros(6, nt); Eo = zeros(3, nt);
+for k = 1:nt
+    Td = meca500_cd(d.qd(:,k), Pc);  T = meca500_cd(d.q(:,k), Pc);
+    Xd(:,k) = [Td(1:3,4); rpy(Td(1:3,1:3))];
+    X(:,k)  = [T(1:3,4);  rpy(T(1:3,1:3))];
+    Eo(:,k) = 0.5*(cross(T(1:3,1), Td(1:3,1)) + cross(T(1:3,2), Td(1:3,2)) + cross(T(1:3,3), Td(1:3,3)));
+end
+Xd(4:6,:) = unwrap(Xd(4:6,:), [], 2)*180/pi;  X(4:6,:) = unwrap(X(4:6,:), [], 2)*180/pi;
+Xd(1:3,:) = 1000*Xd(1:3,:);  X(1:3,:) = 1000*X(1:3,:);
+nomesX = {'x [mm]', 'y [mm]', 'z [mm]', 'roll (em x) [graus]', 'pitch (em y) [graus]', 'yaw (em z) [graus]'};
+figura(t, Xd, X, 'desejado', 'obtido', '', ...
+    'Ponta da ferramenta: deslocamentos e angulos (desejado x obtido)', nomesX, pastaFiguras, '11_ponta_xyz_rpy');
+Ecart = [Xd(1:3,:) - X(1:3,:); Eo];   % erro de posicao [mm] e de orientacao [rad]
+nomesE = {'e_x [mm]', 'e_y [mm]', 'e_z [mm]', 'e_o x [rad]', 'e_o y [rad]', 'e_o z [rad]'};
+figura(t, Ecart, [], 'erro (desejado - obtido)', '', '', ...
+    'Erro da ponta: posicao e orientacao', nomesE, pastaFiguras, '12_erro_ponta');
+
+% Rotina automatica dos ganhos: resposta do erro de cada junta
+c = Pc.ctrl;
+f = figure('Name', 'Ganhos automaticos', 'Color', 'w', 'Position', [80 80 900 450]);
+tt = linspace(0, 3*c.ts, 600);
+plot(tt, resposta(tt, c.wn, c.zeta), 'b', 'LineWidth', 1.5); hold on; grid on;
+plot(tt([1 end]), c.criterio*[1 1], 'k--', tt([1 end]), -c.criterio*[1 1], 'k--');
+plot(c.ts*[1 1], [-0.2 1], 'r:', 'LineWidth', 1.2);
+xlabel('t [s]'); ylabel('e(t) / e(0)');
+legend('erro normalizado', sprintf('faixa de %g%%', 100*c.criterio), '', ...
+    sprintf('t_s = %.2f s', c.ts), 'Location', 'northeast');
+title(sprintf('dde + K_d de + K_p e = 0:  \\omega_n = %.2f rad/s, \\zeta = %.2f, K_p = %.1f, K_d = %.2f', ...
+    c.wn, c.zeta, c.Kp(1), c.Kd(1)));
+salvar(f, pastaFiguras, '13_ganhos');
+
 ep = sqrt(sum((d.p - d.pd).^2, 1));
 fprintf('Erro maximo da ponta: %.3e m;  apos 1.5 s: %.3e m\n', max(ep), max(ep(t > 1.5)));
 fprintf('Figuras salvas em %s\n', pastaFiguras);
@@ -84,6 +119,25 @@ for j = 1:6
 end
 if exist('sgtitle', 'file'), sgtitle(tit); end
 salvar(f, pasta, arq);
+end
+
+function a = rpy(R)
+% Angulos roll-pitch-yaw (Z-Y-X) em rad
+a = [atan2(R(3,2), R(3,3)); atan2(-R(3,1), sqrt(R(3,2)^2 + R(3,3)^2)); atan2(R(2,1), R(1,1))];
+end
+
+function e = resposta(t, wn, zeta)
+% Resposta livre do erro com e(0) = 1, de(0) = 0
+x = wn*t;
+if abs(zeta-1) < 1e-9
+    e = (1 + x).*exp(-x);
+elseif zeta < 1
+    wd = sqrt(1-zeta^2);
+    e = exp(-zeta*x).*(cos(wd*x) + zeta/wd*sin(wd*x));
+else
+    r1 = -zeta + sqrt(zeta^2-1); r2 = -zeta - sqrt(zeta^2-1);
+    e = (r2*exp(r1*x) - r1*exp(r2*x))/(r2 - r1);
+end
 end
 
 function salvar(f, pasta, nome)
