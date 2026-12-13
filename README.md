@@ -19,7 +19,9 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado, elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
-| `controle_EL/meca500_workspace.m` | Espaço de trabalho (antes da trajetória) com a trajetória sobreposta |
+| `controle_EL/meca500_workspace.m` | Espaço de trabalho (corte radial, vista de cima, 3D com a mesa e margem de cada junta aos limites) com a trajetória sobreposta |
+| `controle_EL/meca500_carga.m` | Peso e inércia da bolinha vistos pelo robô (tarefa 4) |
+| `controle_EL/meca500_arquivos_cad.m` | Confere os arquivos STEP do CAD e corrige os caminhos dentro do `.slx` |
 | `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
@@ -38,8 +40,13 @@ Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `a
    4. **Gerar os gráficos**
 
    **FAZER TUDO** executa 2 → 3 → 4 de uma vez. Se você mudar a escolha, a central monta o Simulink de novo sozinha antes de simular.
-3. **Botões extras:**
-   - Abrir diagrama
+3. **Modelo pronto (sem montar de novo):**
+   - Depois de uma simulação que deu certo, clique em **Salvar como modelo pronto**. Isso grava `controle_EL/Meca500_pronto_tarefaK.slx` e um `.mat` com os ganhos usados.
+   - Da próxima vez, use **Abrir modelo pronto**. O modelo abre direto, sem gerar os blocos de novo. **Simular** também usa o modelo pronto, se ele existir para a mesma tarefa e os mesmos ganhos.
+   - Para guardar no GitHub, envie os dois arquivos (`.slx` e `.mat`).
+4. **Botões extras:**
+   - Abrir diagrama montado
+   - **Diagnosticar**: mostra as versões dos toolboxes, confere os arquivos STEP do CAD e lista os modelos prontos. Se o CAD estiver faltando ou corrompido, a central oferece gerar de novo (`meca500_projeto`).
    - Pasta das figuras
    - Verificar cálculos (`meca500_testes`)
    - Conferir sem Simulink (a mesma cadeia em MATLAB puro)

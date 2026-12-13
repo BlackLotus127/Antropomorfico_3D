@@ -65,7 +65,7 @@ for k = 1:6
 end
 
 %% Saidas de medicao das juntas que ficaram sem uso -> Terminator
-blocos = find_system(modelo, 'SearchDepth', 1, 'Regexp', 'on', 'Name', '^Medicao');
+blocos = find_system(modelo, 'SearchDepth', 1, 'Regexp', 'on', 'Name', '^(Medicao|PS-Simulink)');
 for k = 1:numel(blocos)
     ph = get_param(blocos{k}, 'PortHandles');
     for m = 1:numel(ph.Outport)
@@ -169,6 +169,15 @@ for k = 1:size(entradas_blocos,1)
     for m = 1:numel(tags)
         if ~isempty(tags{m}), de_from(modelo, blk(entradas_blocos{k,1}), m, tags{m}); end
     end
+end
+
+% Sem bolinha (tarefas 1 a 3) o sinal [dBola] nao e usado no 3D
+if P.tarefa.tipo ~= 4
+    hf = add_block('simulink/Signal Routing/From', blk('De dBola (sem uso)'), 'GotoTag', 'dBola', ...
+        'ShowName', 'off', 'Position', [cx(3)+300 y0+800 cx(3)+390 y0+822]);
+    ht = add_block('simulink/Sinks/Terminator', blk('dBola sem uso'), ...
+        'Position', [cx(3)+430 y0+803 cx(3)+446 y0+819]);
+    ligar(modelo, hf, 1, ht, 1);
 end
 
 %% Erros (quadro): e = q_d - q, de = dq_d - dq, dde = ddq_d - ddq

@@ -92,8 +92,8 @@ lugar(lbGanhos, 8, [1 2]);
 p2 = uipanel(corpo, 'Title', '2) EXECUTE NA ORDEM', 'ForegroundColor', [1 .72 .25], ...
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p2, 1, 2);
-b = grade(p2, [6 1], cor.painel);
-b.RowHeight = {'1x', '1x', '1x', '1x', '1.2x', 34};
+b = grade(p2, [8 1], cor.painel);
+b.RowHeight = {'1x', '1x', '1x', '1x', '1.2x', 22, 32, 32};
 b.Padding = [14 10 14 10];  b.RowSpacing = 8;
 
 bWs   = botao(b, '1. Ver espaco de trabalho (antes da trajetoria)', [.08 .36 .63], @(~,~) executar('workspace'), 1, 1);
@@ -102,14 +102,21 @@ bSim  = botao(b, '3. Simular (o braco se move no 3D)',             [.16 .52 .36]
 bGraf = botao(b, '4. Gerar os graficos do relatorio',              [.45 .30 .62], @(~,~) executar('graficos'), 4, 1);
 bTudo = botao(b, 'FAZER TUDO (2 -> 3 -> 4)', [.70 .40 .06], @(~,~) executar('tudo'), 5, 1);
 bTudo.FontSize = fs + 3;
-r = grade(b, [1 4], cor.painel);  r.Padding = [0 0 0 0];  r.ColumnSpacing = 6;
-lugar(r, 6, 1);
-bAbrir = botao(r, 'Abrir diagrama', [.18 .24 .34], @(~,~) executar('abrir'), 1, 1);
-bFig   = botao(r, 'Pasta das figuras', [.18 .24 .34], @(~,~) executar('figuras'), 1, 2);
-bTest  = botao(r, 'Verificar calculos', [.16 .36 .28], @(~,~) executar('testes'), 1, 3);
-bConf  = botao(r, 'Conferir sem Simulink', [.18 .24 .34], @(~,~) executar('conferir'), 1, 4);
-for h = [bAbrir bFig bTest bConf], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
-botoes = [bWs bMont bSim bGraf bTudo bAbrir bFig bTest bConf];
+lbPronto = uilabel(b, 'Text', '', 'FontSize', fs - 2, 'FontColor', [.55 .90 .60]);
+lugar(lbPronto, 6, 1);
+r1 = grade(b, [1 3], cor.painel);  r1.Padding = [0 0 0 0];  r1.ColumnSpacing = 6;
+lugar(r1, 7, 1);
+bPronto = botao(r1, 'Abrir modelo pronto', [.10 .45 .30], @(~,~) executar('abrir_pronto'), 1, 1);
+bSalvar = botao(r1, 'Salvar como modelo pronto', [.10 .45 .30], @(~,~) executar('salvar_pronto'), 1, 2);
+bAbrir  = botao(r1, 'Abrir diagrama montado', [.18 .24 .34], @(~,~) executar('abrir'), 1, 3);
+r2 = grade(b, [1 4], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
+lugar(r2, 8, 1);
+bFig   = botao(r2, 'Pasta das figuras', [.18 .24 .34], @(~,~) executar('figuras'), 1, 1);
+bTest  = botao(r2, 'Verificar calculos', [.16 .36 .28], @(~,~) executar('testes'), 1, 2);
+bConf  = botao(r2, 'Conferir sem Simulink', [.18 .24 .34], @(~,~) executar('conferir'), 1, 3);
+bDiag  = botao(r2, 'Diagnosticar', [.30 .22 .16], @(~,~) executar('diagnosticar'), 1, 4);
+for h = [bPronto bSalvar bAbrir bFig bTest bConf bDiag], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
+botoes = [bWs bMont bSim bGraf bTudo bPronto bSalvar bAbrir bFig bTest bConf bDiag];
 
 % ---- Registro (o que esta acontecendo)
 registro = uitextarea(g, 'Editable', 'off', 'FontName', 'Monospaced', 'FontSize', fs - 2, ...
@@ -117,7 +124,9 @@ registro = uitextarea(g, 'Editable', 'off', 'FontName', 'Monospaced', 'FontSize'
     'Value', {'Pronto. Escolha a movimentacao e clique nos botoes de cima para baixo.'});
 lugar(registro, 3, 1);
 
-montado = [];        % tarefa/ganhos com que o Simulink foi montado
+% Modelo pronto para simular: nome, tarefa e ganhos com que foi montado.
+atual = [];
+simulouOk = false;   % a ultima simulacao do modelo montado terminou sem erro
 atualizar_descricao();
 atualizar_ganhos();
 
@@ -156,9 +165,25 @@ atualizar_ganhos();
              'Trajetoria cartesiana por trechos (5a ordem), ferramenta vertical, e a bolinha ' ...
              'entra na dinamica como carga: F = m(g - a), Qext = J''[F; M].']};
         lbDesc.Text = textos{ddTarefa.Value};
+        atualizar_pronto();
+    end
+
+    function arq = arquivo_pronto(tarefa)
+        arq = fullfile(pasta, sprintf('Meca500_pronto_tarefa%d.slx', tarefa));
+    end
+
+    function atualizar_pronto()
+        arq = arquivo_pronto(ddTarefa.Value);
+        if isfile(arq)
+            lbPronto.Text = sprintf('Modelo pronto salvo para a tarefa %d: use "Abrir modelo pronto".', ddTarefa.Value);
+        else
+            lbPronto.Text = sprintf(['Ainda nao ha modelo pronto da tarefa %d: monte, simule e, se ' ...
+                'estiver certo, clique em "Salvar como modelo pronto".'], ddTarefa.Value);
+        end
     end
 
     function escrever(txt)
+        if iscell(txt), txt = strjoin(txt, newline); end
         linhas = splitlines(string(txt));
         linhas = linhas(strlength(strtrim(linhas)) > 0);
         if isempty(linhas), return, end
@@ -177,8 +202,8 @@ atualizar_ganhos();
             switch acao
                 case 'workspace'
                     escrever(sprintf('> Espaco de trabalho - tarefa %d (%s)...', tarefa, nomes{tarefa}));
-                    escrever(evalc('meca500_workspace(tarefa, 30000)'));
-                    escrever('  Figura aberta: fronteira do espaco de trabalho e trajetoria colorida pela margem.');
+                    escrever(evalc('meca500_workspace(tarefa)'));
+                    escrever('  Figura aberta: fronteira do espaco de trabalho, mesa e trajetoria colorida pela margem.');
                 case 'montar'
                     montar(tarefa, o);
                 case 'simular'
@@ -186,8 +211,13 @@ atualizar_ganhos();
                 case 'graficos'
                     graficos(tarefa, o);
                 case 'tudo'
-                    montar(tarefa, o);  simular(tarefa, o);  graficos(tarefa, o);
+                    if ~pronto_para(tarefa, o), montar(tarefa, o); end
+                    simular(tarefa, o);  graficos(tarefa, o);
                     escrever('> Pronto: diagrama, animacao 3D e graficos gerados.');
+                case 'abrir_pronto'
+                    abrir_pronto(tarefa);
+                case 'salvar_pronto'
+                    salvar_pronto(tarefa);
                 case 'abrir'
                     if ~isfile(fullfile(pasta, 'Meca500_EL_controle.slx')), montar(tarefa, o); end
                     open_system(fullfile(pasta, 'Meca500_EL_controle.slx'));
@@ -204,36 +234,150 @@ atualizar_ganhos();
                     d = meca500_simular_sem_simulink(tarefa, [], o);
                     escrever(evalc('meca500_graficos(d)'));
                     assignin('base', 'd', d);
+                case 'diagnosticar'
+                    diagnosticar();
             end
         catch ME
             escrever(['ERRO: ' ME.message]);
             uialert(fig, sprintf('%s\n\n(copie esta mensagem se precisar de ajuda)', ME.message), ...
                 'Algo deu errado');
         end
+        atualizar_pronto();
+    end
+
+    function pronto = pronto_para(tarefa, o)
+        pronto = ~isempty(atual) && atual.tarefa == tarefa && isequal(atual.o, o) && ...
+            bdIsLoaded(atual.nome);
     end
 
     function montar(tarefa, o)
         escrever(sprintf('> Montando o Simulink da tarefa %d (na 1a vez extrai o CAD, demora)...', tarefa));
         escrever(evalc('meca500_montar_simulink(tarefa, o)'));
-        montado = struct('tarefa', tarefa, 'o', o);
+        atual = struct('nome', 'Meca500_EL_controle', 'tarefa', tarefa, 'o', o);
+        simulouOk = false;
+    end
+
+    function abrir_pronto(tarefa)
+        arq = arquivo_pronto(tarefa);
+        if ~isfile(arq)
+            escrever(sprintf(['  Nao ha modelo pronto da tarefa %d. Monte (botao 2), simule (botao 3) e, ' ...
+                'se estiver certo, clique em "Salvar como modelo pronto".'], tarefa));
+            return
+        end
+        [~, nome] = fileparts(arq);
+        load_system(arq);
+        [~, linhas] = meca500_arquivos_cad(nome);   % caminhos do CAD na pasta atual
+        escrever(linhas);
+        dados = load(strrep(arq, '.slx', '.mat'), 'o');
+        evalin('base', sprintf(['P = meca500_parametros(%d, 1, struct(''ts'', %.10g, ''criterio'', %.10g, ' ...
+            '''zeta'', %.10g, ''incerteza'', %.10g));'], tarefa, dados.o.ts, dados.o.criterio, ...
+            dados.o.zeta, dados.o.incerteza));
+        open_system(nome);
+        atual = struct('nome', nome, 'tarefa', tarefa, 'o', dados.o);
+        simulouOk = true;
+        % mostra na interface os ganhos com que o modelo pronto foi salvo
+        spTs.Value = dados.o.ts;  ddCrit.Value = dados.o.criterio;
+        spZeta.Value = dados.o.zeta;  spInc.Value = 100*dados.o.incerteza;
+        atualizar_ganhos();
+        escrever(sprintf('> Modelo pronto da tarefa %d aberto (%s). Clique em Simular.', tarefa, nome));
+    end
+
+    function salvar_pronto(tarefa)
+        if isempty(atual) || ~strcmp(atual.nome, 'Meca500_EL_controle') || atual.tarefa ~= tarefa
+            escrever('  Primeiro monte (botao 2) e simule (botao 3) a tarefa escolhida.');
+            return
+        end
+        if ~simulouOk
+            escrever('  Simule (botao 3) antes de salvar: so salvo um modelo que rodou sem erro.');
+            return
+        end
+        arq = arquivo_pronto(tarefa);
+        [~, nome] = fileparts(arq);
+        if bdIsLoaded(nome), close_system(nome, 0); end
+        save_system('Meca500_EL_controle');
+        copyfile(fullfile(pasta, 'Meca500_EL_controle.slx'), arq, 'f');
+        o = atual.o; %#ok<NASGU>
+        save(strrep(arq, '.slx', '.mat'), 'o');
+        escrever(sprintf(['> Modelo salvo como pronto: %s\n  Da proxima vez use "Abrir modelo pronto" ' ...
+            '(nao precisa montar de novo). Para guardar no GitHub, envie este .slx e o .mat.'], arq));
     end
 
     function simular(tarefa, o)
-        if isempty(montado) || montado.tarefa ~= tarefa || ~isequal(montado.o, o) || ...
-                ~isfile(fullfile(pasta, 'Meca500_EL_controle.slx'))
-            escrever('  (a escolha mudou desde a ultima montagem: montando de novo)');
+        if ~pronto_para(tarefa, o)
+            arq = arquivo_pronto(tarefa);
+            if isfile(arq)
+                dados = load(strrep(arq, '.slx', '.mat'), 'o');
+                if isequal(dados.o, o)
+                    escrever('  Usando o modelo pronto salvo desta tarefa.');
+                    abrir_pronto(tarefa);
+                end
+            end
+        end
+        if ~pronto_para(tarefa, o)
+            escrever('  (nenhum modelo com esta escolha esta aberto: montando)');
             montar(tarefa, o);
         end
+        [okCAD, linhas] = meca500_arquivos_cad(atual.nome);
+        if ~okCAD
+            escrever(linhas);
+            resp = uiconfirm(fig, ['Alguns arquivos do CAD estao faltando ou nao puderam ser lidos ' ...
+                '(o braco nao apareceria no 3D). Recriar os arquivos do CAD agora?'], 'CAD', ...
+                'Options', {'Recriar e montar de novo', 'Simular assim mesmo'});
+            if startsWith(resp, 'Recriar')
+                recriar_cad();
+                montar(tarefa, o);
+            end
+        end
         escrever('> Simulando... a janela 3D (Mechanics Explorer) mostra o braco se movendo.');
+        simulouOk = false;
         tic;
-        out = sim('Meca500_EL_controle');
+        out = sim(atual.nome);
         assignin('base', 'out', out);
+        simulouOk = true;
         escrever(sprintf('  Simulacao concluida em %.1f s. Resultado salvo em "out" no workspace.', toc));
+    end
+
+    function recriar_cad()
+        escrever('> Recriando os arquivos do CAD a partir de meca500_projeto.m...');
+        for m = {'Meca500_EL_controle', 'Meca500_braco_6GL'}
+            if bdIsLoaded(m{1}), close_system(m{1}, 0); end
+        end
+        pastaCAD = fullfile(raiz, 'Meca500_braco_limpo');
+        if isfolder(pastaCAD)
+            movefile(pastaCAD, [pastaCAD '_antigo_' datestr(now, 'yyyymmdd_HHMMSS')]);
+        end
+        escrever(evalc('meca500_projeto(0)'));
+        if bdIsLoaded('Meca500_braco_6GL'), close_system('Meca500_braco_6GL', 0); end
+        [~, linhas] = meca500_arquivos_cad();
+        escrever(linhas);
+    end
+
+    function diagnosticar()
+        escrever('> Diagnostico');
+        v = ver;
+        nomesTb = {v.Name};
+        for tb = {'MATLAB', 'Simulink', 'Simscape', 'Simscape Multibody'}
+            k = find(strcmp(nomesTb, tb{1}), 1);
+            if isempty(k)
+                escrever(sprintf('  %-20s NAO INSTALADO', tb{1}));
+            else
+                escrever(sprintf('  %-20s %s %s', tb{1}, v(k).Version, v(k).Release));
+            end
+        end
+        if isempty(atual)
+            [~, linhas] = meca500_arquivos_cad();
+        else
+            [~, linhas] = meca500_arquivos_cad(atual.nome);
+        end
+        escrever(linhas);
+        for k = 1:4
+            if isfile(arquivo_pronto(k)), escrever(sprintf('  modelo pronto da tarefa %d: sim', k)); end
+        end
     end
 
     function graficos(tarefa, o)
         temOut = evalin('base', 'exist(''out'', ''var'')') == 1;
-        if ~temOut || isempty(montado) || montado.tarefa ~= tarefa || ~isequal(montado.o, o)
+        if ~temOut || ~pronto_para(tarefa, o) || ~simulouOk
             simular(tarefa, o);
         end
         out = evalin('base', 'out'); %#ok<NASGU>
