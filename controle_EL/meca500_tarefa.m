@@ -1,0 +1,107 @@
+function [T0T, V, W, A, Alfa, s, n] = meca500_tarefa(t, P) %#codegen
+% MECA500_TAREFA  Bloco "Planejar a Tarefa" (Niku, Cap. 5).
+%
+% Entrada: tempo t. Saidas, todas em {0}:
+%   T0T  : pose desejada da ponta {T}
+%   V, A : velocidade e aceleracao lineares da ponta
+%   W, Alfa : velocidade e aceleracao angulares da ferramenta
+%   s    : parametro do percurso;  n : normal da superficie no ponto
+%
+% Percurso x trajetoria: a geometria depende so de s (0..1) e o tempo entra
+% por s(t), um polinomio de 5a ordem com s, ds e dds nulos nas pontas:
+%   s(tau) = 10 tau^3 - 15 tau^4 + 6 tau^5,  tau = (t - tInicio)/duracao
+% Regra da cadeia:
+%   V = p'(s)*ds,        A = p''(s)*ds^2 + p'(s)*dds
+%   W = w(s)*ds,         Alfa = w'(s)*ds^2 + w(s)*dds,  [w]x = R'(s)*R(s)'
+% As derivadas em relacao a s sao calculadas por diferencas centrais da
+% funcao geometrica (exata), sem depender do estado da simulacao.
+%
+% Referencial da ferramenta (correcao exigida pelo professor):
+%   z_T = -n   (a ferramenta ataca a superficie pela normal, nao de lado)
+%   x_T = tangente a trajetoria (projetada no plano tangente)
+%   y_T = z_T x x_T  (produto vetorial; base ortonormal destrogira)
+S = P.tarefa;
+[s, ds, dds] = perfil5(t, S.tInicio, S.duracao);
+
+[p, R, n] = pose_geometrica(s, S);
+h = 1e-4;
+[pm, Rm] = pose_geometrica(s - h, S);
+[pp, Rp] = pose_geometrica(s + h, S);
+dp  = (pp - pm)/(2*h);
+ddp = (pp - 2*p + pm)/h^2;
+w   = vetor_w(Rp, Rm, R, h);
+[~, Rmm] = pose_geometrica(s - 2*h, S);
+[~, Rpp] = pose_geometrica(s + 2*h, S);
+wp  = vetor_w(Rpp, R, Rp, h);
+wm  = vetor_w(R, Rmm, Rm, h);
+dw  = (wp - wm)/(2*h);
+
+V    = dp*ds;
+A    = ddp*ds^2 + dp*dds;
+W    = w*ds;
+Alfa = dw*ds^2 + w*dds;
+T0T  = [R, p; 0 0 0 1];
+end
+
+function w = vetor_w(Rmais, Rmenos, Rc, h)
+dR = (Rmais - Rmenos)/(2*h);
+Wx = dR*Rc.';
+w = 0.5*[Wx(3,2) - Wx(2,3); Wx(1,3) - Wx(3,1); Wx(2,1) - Wx(1,2)];
+end
+
+function [s, ds, dds] = perfil5(t, t0, T)
+tau = (t - t0)/T;
+if tau <= 0
+    s = 0; ds = 0; dds = 0;
+elseif tau >= 1
+    s = 1; ds = 0; dds = 0;
+else
+    s   = 10*tau^3 - 15*tau^4 + 6*tau^5;
+    ds  = (30*tau^2 - 60*tau^3 + 30*tau^4)/T;
+    dds = (60*tau - 180*tau^2 + 120*tau^3)/T^2;
+end
+end
+
+function [p, R, n] = pose_geometrica(s, S)
+% Ponto, normal e referencial da ferramenta no parametro s.
+[p, n] = ponto_superficie(s, S);
+[p2, ~] = ponto_superficie(s + 1e-5, S);
+[p1, ~] = ponto_superficie(s - 1e-5, S);
+tg = p2 - p1;                         % tangente geometrica (nunca nula na volta)
+z = -n;
+x = tg - (tg.'*z)*z;  x = x/norm(x);
+y = cross(z, x);
+R = [x, y, z];
+end
+
+function [p, n] = ponto_superficie(s, S)
+phi = 2*pi*s;
+c = S.centro; r = S.raio;
+switch S.tipo
+    case 1   % plano inclinado
+        Rn = rot_y(S.plano.inclinacao)*rot_x(S.plano.rolagem);
+        e1 = Rn(:,1); e2 = Rn(:,2); n = Rn(:,3);
+        p = c + r*(cos(phi)*e1 + sin(phi)*e2);
+    case 2   % elipsoide (centro c, semi-eixos a), volta na latitude
+        a = S.elipsoide.semieixos; th = S.elipsoide.latitude;
+        p = c + [a(1)*sin(th)*cos(phi); a(2)*sin(th)*sin(phi); a(3)*cos(th)];
+        n = (p - c)./(a.^2);  n = n/norm(n);
+    otherwise % superficie qualquer z = f(x,y)
+        Amp = S.ondulada.amplitude; L = S.ondulada.L; k = 2*pi/L;
+        x = c(1) + r*cos(phi); y = c(2) + r*sin(phi);
+        u = k*(x - c(1)); v = k*(y - c(2));
+        z = c(3) + Amp*sin(u)*cos(v);
+        fx =  Amp*k*cos(u)*cos(v);
+        fy = -Amp*k*sin(u)*sin(v);
+        p = [x; y; z];
+        n = [-fx; -fy; 1]/sqrt(fx^2 + fy^2 + 1);
+end
+end
+
+function R = rot_x(a)
+R = [1 0 0; 0 cos(a) -sin(a); 0 sin(a) cos(a)];
+end
+
+function R = rot_y(a)
+R = [cos(a) 0 sin(a); 0 1 0; -sin(a) 0 cos(a)];
+end

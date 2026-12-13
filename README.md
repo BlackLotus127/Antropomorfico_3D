@@ -1,27 +1,48 @@
-# Meca500 no Simscape Multibody
+# Meca500 (antropomórfico 6 GDL): cinemática, dinâmica por Euler-Lagrange e controle no Simulink
 
-Modelo do braço Mecademic Meca500 com seis juntas rotativas e flange livre. O script contém os arquivos CAD usados para montar o braço e os cálculos de cinemática e dinâmica.
+O projeto implementa a cadeia que o professor mostrou no quadro, com o Meca500 e o modelo 3D do CAD:
 
-## Como abrir no MATLAB Online
+**Planejar a tarefa → Cinemática inversa (q_d, q̇_d, q̈_d) → Controlador (torque computado / dinâmica inversa) → Planta (dinâmica direta por Euler-Lagrange) → ∫ → ∫ → q → modelo 3D**
 
-1. Baixe `meca500_projeto.m` deste repositório e envie o arquivo para uma pasta do MATLAB Drive.
-2. Abra essa pasta no MATLAB Online e execute na Command Window:
+Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 
-   ```matlab
-   meca500_projeto
-   ```
+## Arquivos
 
-O script gera o modelo `Meca500_braco_limpo/Meca500_braco_6GL.slx`. Você precisa ter acesso ao Simulink, Simscape e Simscape Multibody.
+| Arquivo | Função |
+|---|---|
+| `meca500_projeto.m` | Gera o modelo 3D do braço no Simscape Multibody a partir do CAD (STEP embutido no arquivo) |
+| `ferramenta_vacuo_meca500.step` | CAD da ventosa (TCP a 80 mm da flange) |
+| `controle_EL/meca500_parametros.m` | Parâmetros **constantes**: D-H medido no CAD, massas, pseudoinércias, ganhos, tarefa |
+| `controle_EL/meca500_cd.m`, `meca500_dh_A.m` | Cinemática direta (D-H) |
+| `controle_EL/meca500_ci.m` | Cinemática inversa analítica (`A cosθ + B senθ = C` + punho esférico) |
+| `controle_EL/meca500_jacobiano.m` | Jacobiano geométrico J e sua derivada J̇ |
+| `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
+| `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado, elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
+| `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
+| `controle_EL/meca500_workspace.m` | Espaço de trabalho (antes da trajetória) com a trajetória sobreposta |
+| `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D |
+| `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
+| `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
+| `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |
+| `controle_EL/RELATORIO_ANTROPOMORFICO.md` | Rascunho das deduções (o relatório final será feito por último) |
 
-## Testar e calcular
+## Como rodar no MATLAB Online
+
+Requisitos: Simulink, Simscape e Simscape Multibody.
+
+1. Envie a pasta inteira do repositório para o MATLAB Drive, mantendo a estrutura.
+2. Na Command Window, a partir da pasta `controle_EL`:
 
 ```matlab
-meca500_projeto(0)                     % Posição zero
-meca500_projeto(2)                     % Testa a J2 (use 1 a 6)
-q = zeros(6,1);
-dq = zeros(6,1);
-ddq = zeros(6,1);
-dados = meca500_projeto('calculos', q, dq, ddq);
+meca500_testes                     % confere as contas (deve imprimir erros ~1e-10)
+meca500_workspace(1)               % espaço de trabalho ANTES da trajetória
+meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer
+out = sim('Meca500_EL_controle');  % ou o botão Run do Simulink
+meca500_graficos(out)              % figuras em controle_EL/figuras
 ```
 
-Use radianos, rad/s e rad/s². Os cálculos retornam a pose da flange, o Jacobiano e os termos dinâmicos. As propriedades inerciais são estimativas a partir do CAD.
+Na primeira execução, `meca500_montar_simulink` chama `meca500_projeto(0)` para extrair o CAD e gerar o modelo 3D. Isso cria a pasta `Meca500_braco_limpo/`.
+
+Para mudar os ganhos (tempo de acomodação, 2% ou 5%, ζ), a incerteza do modelo ou a força externa, edite os campos `P.ctrl.*`, `P.Fext` e `P.Mext` em `meca500_parametros.m` e rode `meca500_montar_simulink` de novo.
+
+As antigas funções de cálculo (`meca500_projeto('calculos', q, dq, ddq)`) continuam no arquivo e conferem com a nova dinâmica.
