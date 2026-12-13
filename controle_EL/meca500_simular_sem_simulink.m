@@ -1,12 +1,13 @@
-function d = meca500_simular_sem_simulink(superficie, dt)
+function d = meca500_simular_sem_simulink(superficie, dt, opcoes)
 % MECA500_SIMULAR_SEM_SIMULINK  Mesma cadeia do Simulink, integrada por
 % Runge-Kutta 4 em MATLAB puro. Serve para conferir os resultados do
 % Meca500_EL_controle.slx (os dois devem coincidir).
 %
 %   d = meca500_simular_sem_simulink(1);  meca500_graficos(d)
 if nargin < 1, superficie = 1; end
-if nargin < 2, dt = 2e-3; end
-P = meca500_parametros(superficie);
+if nargin < 2 || isempty(dt), dt = 2e-3; end
+if nargin < 3, opcoes = struct(); end
+P = meca500_parametros(superficie, 1, opcoes);
 S = P.tarefa;
 t = 0:dt:(S.tInicio + S.duracao + S.tFinal);
 N = numel(t);

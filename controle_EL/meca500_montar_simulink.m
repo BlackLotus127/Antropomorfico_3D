@@ -1,4 +1,4 @@
-function modelo = meca500_montar_simulink(superficie)
+function modelo = meca500_montar_simulink(superficie, opcoes)
 % MECA500_MONTAR_SIMULINK  Monta Meca500_EL_controle.slx com a cadeia do quadro:
 %
 %   Planejar a Tarefa -> Cinematica Inversa (q_d, dq_d, ddq_d) -> Controlador
@@ -20,12 +20,13 @@ function modelo = meca500_montar_simulink(superficie)
 % integracao de ddq = M^-1(tau_c - H1 - H2 - D - G + Qext). O modelo CAD
 % apenas recebe q integrado, para visualizacao 3D.
 if nargin < 1, superficie = 1; end
+if nargin < 2, opcoes = struct(); end   % ganhos escolhidos (ver meca500_parametros)
 aqui = fileparts(mfilename('fullpath'));
 raiz = fileparts(aqui);
 addpath(aqui, raiz);
 
 %% Parametros constantes -> workspace base (unico dado vindo de fora)
-P = meca500_parametros(superficie);
+P = meca500_parametros(superficie, 1, opcoes);
 assignin('base', 'P', P);
 fprintf('Ganhos: wn = %.2f rad/s, Kp = %.1f, Kd = %.2f (ts = %.2f s, criterio %g%%)\n', ...
     P.ctrl.wn, P.ctrl.Kp(1), P.ctrl.Kd(1), P.ctrl.ts, 100*P.ctrl.criterio);
@@ -294,8 +295,13 @@ set_param(modelo, 'StopTime', num2str(S.tInicio + S.duracao + S.tFinal), ...
     'Solver', 'ode15s', 'RelTol', '1e-5', 'AbsTol', '1e-7', 'MaxStep', '5e-3', ...
     'ReturnWorkspaceOutputs', 'on');
 % Ao abrir/rodar: pasta no path e P no workspace (se ainda nao existir).
-set_param(modelo, 'InitFcn', ['addpath(fileparts(get_param(bdroot,''FileName'')));' ...
-    ' if ~exist(''P'',''var''), P = meca500_parametros(1); end']);
+% O InitFcn recria P com a mesma tarefa e os mesmos ganhos usados na montagem,
+% mesmo que o modelo seja aberto direto (sem rodar este script antes).
+o = P.ctrl;
+set_param(modelo, 'InitFcn', sprintf(['addpath(fileparts(get_param(bdroot,''FileName'')));' ...
+    ' P = meca500_parametros(%d, 1, struct(''ts'', %.10g, ''criterio'', %.10g,' ...
+    ' ''zeta'', %.10g, ''incerteza'', %.10g));'], ...
+    P.tarefa.tipo, o.ts, o.criterio, o.zeta, o.incerteza));
 % Nenhum bloco chama arquivo .m externo durante a simulacao: o codigo foi
 % copiado para dentro dos blocos (ver fn). O InitFcn so carrega P.
 save_system(modelo, saida);

@@ -1,8 +1,11 @@
-function P = meca500_parametros(superficie, usarFerramenta)
+function P = meca500_parametros(superficie, usarFerramenta, opcoes)
 % MECA500_PARAMETROS  Parametros CONSTANTES do Meca500 usados no Simulink.
 %
 %   P = meca500_parametros()          % trajetoria no plano inclinado
-%   P = meca500_parametros(2)         % 1 plano, 2 elipsoide, 3 superficie qualquer
+%   P = meca500_parametros(2)         % 1 plano, 2 elipsoide, 3 superficie qualquer, 4 ciclo A->B
+%   P = meca500_parametros(1, 1, struct('ts', 0.8, 'criterio', 0.05))
+%       opcoes (todas opcionais): ts [s], criterio (0.02 ou 0.05), zeta,
+%       incerteza (0.1 = modelo do controlador 10% mais pesado)
 %
 % Este e o unico ponto em que a "interface" passa dados para o Simulink:
 % somente constantes (geometria D-H tirada do CAD, massas, centros de massa,
@@ -15,6 +18,7 @@ function P = meca500_parametros(superficie, usarFerramenta)
 
 if nargin < 1, superficie = 1; end
 if nargin < 2, usarFerramenta = 1; end
+if nargin < 3, opcoes = struct(); end
 
 %% 1) Cinematica: Denavit-Hartenberg padrao (Niku, Cap. 2)
 % A_i = Rot(z,theta_i) * Trans(0,0,d_i) * Trans(a_i,0,0) * Rot(x,alpha_i)
@@ -80,10 +84,14 @@ P.Mext = [0; 0; 0];
 P.ctrl.ts       = 0.5;     % tempo de acomodacao do erro [s]
 P.ctrl.criterio = 0.02;    % 0.02 (2%) ou 0.05 (5%)
 P.ctrl.zeta     = 1.0;     % amortecimento critico
+for campo = {'ts', 'criterio', 'zeta'}      % valores escolhidos na interface
+    if isfield(opcoes, campo{1}), P.ctrl.(campo{1}) = opcoes.(campo{1}); end
+end
 [P.ctrl.Kp, P.ctrl.Kd, P.ctrl.wn] = meca500_ganhos(P.ctrl.ts, P.ctrl.criterio, P.ctrl.zeta);
 % Incerteza do modelo usado pelo controlador (0 = modelo perfeito).
 % Ex.: 0.10 faz o controlador usar massas/inercias 10% maiores que a planta.
 P.ctrl.incerteza = 0.0;
+if isfield(opcoes, 'incerteza'), P.ctrl.incerteza = opcoes.incerteza; end
 P.modelo = P;              % copia usada pelo controlador (dinamica inversa)
 P.modelo = rmfield(P.modelo, {'ctrl'});
 P.modelo.massa = P.massa*(1+P.ctrl.incerteza);

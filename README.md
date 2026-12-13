@@ -26,6 +26,26 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |
 | `controle_EL/RELATORIO_ANTROPOMORFICO.md` | Rascunho das deduções (o relatório final será feito por último) |
 
+## Jeito mais fácil: a central (`app_meca500`)
+
+Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `app_meca500` na Command Window). A janela tem tudo em botões:
+
+1. **Escolha a movimentação:** plano inclinado, elipsoide, superfície qualquer ou levar a bolinha do berço A ao B. Ali também ficam os ganhos: tempo de acomodação, critério de 2% ou 5%, ζ e incerteza do modelo. Kp e Kd aparecem na hora.
+2. **Execute na ordem:**
+   1. **Ver espaço de trabalho**
+   2. **Montar o Simulink**
+   3. **Simular**, que move o braço no 3D
+   4. **Gerar os gráficos**
+
+   **FAZER TUDO** executa 2 → 3 → 4 de uma vez. Se você mudar a escolha, a central monta o Simulink de novo sozinha antes de simular.
+3. **Botões extras:**
+   - Abrir diagrama
+   - Pasta das figuras
+   - Verificar cálculos (`meca500_testes`)
+   - Conferir sem Simulink (a mesma cadeia em MATLAB puro)
+
+A caixa de baixo mostra o que está acontecendo. Se der erro, a mensagem aparece numa janela para copiar. O tamanho da central se ajusta à resolução do monitor.
+
 ## Como rodar no MATLAB Online
 
 Requisitos: Simulink, Simscape e Simscape Multibody.
