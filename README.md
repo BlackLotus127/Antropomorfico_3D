@@ -36,7 +36,7 @@ Requisitos: Simulink, Simscape e Simscape Multibody.
 ```matlab
 meca500_testes                     % confere as contas (deve imprimir erros ~1e-10)
 meca500_workspace(1)               % espaço de trabalho ANTES da trajetória
-meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer
+meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer, 4 = ciclo A -> B
 out = sim('Meca500_EL_controle');  % ou o botão Run do Simulink
 meca500_graficos(out)              % figuras em controle_EL/figuras
 ```
@@ -54,6 +54,21 @@ Na primeira execução, `meca500_montar_simulink` chama `meca500_projeto(0)` par
 | **Planta (dinâmica direta)** | `ddq = M⁻¹(τc − H1 − H2 − D − G + Qext)` → integradores → modelo 3D |
 | **Cinemática Direta (q → 0T_T)** | Pose obtida da ponta a partir do `q` integrado; erros de posição e orientação |
 | Torque calculado em q_d | Dinâmica inversa na trajetória desejada (comparação com τc) |
+| Carga externa (bolinha) | Tarefa 4: com a bolinha na ventosa, `F = m(g − a)`, `M = r z_T × F` → `Qext = Jᵀ[F; M]` |
+
+O modelo 3D inclui a mesa (tampo 500×400×20 mm e quatro pernas), para o braço não ficar solto no espaço. Na tarefa 4 entram também os berços A e B e a bolinha (raio de 25 mm), com as medidas da primeira versão do projeto.
+
+### Tarefa extra: levar a bolinha do berço A ao berço B (`meca500_montar_simulink(4)`)
+
+Agora a bolinha não é mais levada por ângulos de junta prontos. O ciclo é planejado no espaço cartesiano e passa pela mesma cadeia das superfícies: cinemática inversa, controle por dinâmica inversa, dinâmica direta (Euler-Lagrange) e integradores.
+
+1. Repouso → acima de A → desce na vertical até o topo da esfera → pega → sobe.
+2. Transporte em arco (sobe mais 40 mm no meio do trecho) → desce em B → solta → sobe → volta ao repouso.
+3. Cada trecho usa o perfil de 5ª ordem e para em cada ponto de passagem, então velocidade e aceleração são contínuas.
+4. Ferramenta: `z_T` vertical para baixo (a ventosa ataca o topo da esfera), `x_T` radial (acompanha o giro da base) e `y_T = z_T × x_T`.
+5. Enquanto está presa, a bolinha (30 g) entra na dinâmica como esforço externo na ponta. O controlador também compensa essa carga.
+
+Os pontos e tempos ficam em `meca500_tarefa_padrao.m` (`S.ciclo`).
 
 Para mudar os ganhos (tempo de acomodação, 2% ou 5%, ζ), a incerteza do modelo ou a força externa, edite os campos `P.ctrl.*`, `P.Fext` e `P.Mext` em `meca500_parametros.m` e rode `meca500_montar_simulink` de novo.
 

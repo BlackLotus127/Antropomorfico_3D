@@ -5,6 +5,7 @@ function meca500_workspace(superficie, nAmostras)
 % trajetoria escolhida, colorida pela margem aos limites das juntas.
 %
 %   meca500_workspace(1)    % 1 plano, 2 elipsoide, 3 superficie qualquer
+%   meca500_workspace(4)    % ciclo A -> B (mesa, bercos e trajetoria)
 if nargin < 1, superficie = 1; end
 if nargin < 2, nAmostras = 60000; end
 P = meca500_parametros(superficie);
@@ -50,10 +51,10 @@ legend({'pontos alcancaveis', 'fronteira do espaco de trabalho', ...
 
 subplot(1, 2, 2); hold on; grid on; axis equal; view(35, 25);
 plot3(pts(1,1:4:end), pts(2,1:4:end), pts(3,1:4:end), '.', 'Color', [0.8 0.85 0.95], 'MarkerSize', 2);
-desenhar_superficie(S);
+desenhar_superficie(S, P);
 scatter3(traj(1,:), traj(2,:), traj(3,:), 14, margem, 'filled');
 xlabel('x_0 [m]'); ylabel('y_0 [m]'); zlabel('z_0 [m]');
-title(sprintf('Superficie %d e trajetoria (margem minima %.1f graus)', S.tipo, min(margem)));
+title(sprintf('Tarefa %d e trajetoria (margem minima %.1f graus)', S.tipo, min(margem)));
 try, print(fig, fullfile(fileparts(mfilename('fullpath')), 'figuras', ...
         sprintf('00_workspace_sup%d.png', S.tipo)), '-dpng', '-r110'); catch, end
 if any(margem < 0)
@@ -61,8 +62,29 @@ if any(margem < 0)
 end
 end
 
-function desenhar_superficie(S)
+function desenhar_superficie(S, P)
 [u, v] = meshgrid(linspace(-1, 1, 30));
+if S.tipo == 4
+    % Tampo da mesa e bercos A/B (convertidos de {W} para {0})
+    C = S.ciclo;  R = P.T_W0(1:3,1:3).';  o = -R*P.T_W0(1:3,4);
+    ztopo = C.mesaCentroW(3) + C.mesaDim(3)/2;
+    [a, b] = meshgrid(linspace(-0.5, 0.5, 2));
+    cw = C.mesaCentroW;
+    XW = cw(1) + C.mesaDim(1)*a;  YW = cw(2) + C.mesaDim(2)*b;
+    X = R(1,1)*XW + R(1,2)*YW + o(1);  Y = R(2,1)*XW + R(2,2)*YW + o(2);
+    surf(X, Y, ztopo + 0*X, 'FaceAlpha', 0.25, 'EdgeColor', 'none', 'FaceColor', [0.6 0.6 0.65]);
+    th = linspace(0, 2*pi, 60);
+    nomes = {'A', 'B'};  bercos = [C.bercoAW, C.bercoBW];
+    for k = 1:2
+        c0 = R*bercos(:,k) + o;
+        plot3(c0(1) + 0.030*cos(th), c0(2) + 0.030*sin(th), c0(3) + 0.015 + 0*th, 'g', 'LineWidth', 2);
+        [xs, ys, zs] = sphere(16);  cb = c0 + [0; 0; C.alturaCentro];
+        surf(cb(1) + C.raioBola*xs, cb(2) + C.raioBola*ys, cb(3) + C.raioBola*zs, ...
+            'FaceAlpha', 0.3, 'EdgeColor', 'none', 'FaceColor', [0.1 0.35 0.5]);
+        text(c0(1), c0(2), c0(3) + 0.09, ['berco ' nomes{k}]);
+    end
+    return
+end
 switch S.tipo
     case 1
         R = [cos(S.plano.inclinacao) 0 sin(S.plano.inclinacao); 0 1 0; ...

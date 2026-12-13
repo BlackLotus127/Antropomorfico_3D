@@ -101,6 +101,19 @@ title(sprintf('dde + K_d de + K_p e = 0:  \\omega_n = %.2f rad/s, \\zeta = %.2f,
     c.wn, c.zeta, c.Kp(1), c.Kd(1)));
 salvar(f, pastaFiguras, '13_ganhos');
 
+% Tarefa 4: forca/momento da bolinha na ponta e instante de pega/soltura
+if isfield(d, 'FM') && any(d.FM(:) ~= 0)
+    f = figure('Name', 'Carga da bolinha', 'Color', 'w', 'Position', [90 90 1000 600]);
+    subplot(3,1,1); plot(t, d.FM(1:3,:), 'LineWidth', 1.3); grid on;
+    ylabel('F [N]'); legend('F_x', 'F_y', 'F_z', 'Location', 'best');
+    title('Esforco da bolinha na ponta: F = m(g - a), M = r z_T x F  ->  Qext = J^T[F; M]');
+    subplot(3,1,2); plot(t, 1000*d.FM(4:6,:), 'LineWidth', 1.3); grid on;
+    ylabel('M [N.mm]'); legend('M_x', 'M_y', 'M_z', 'Location', 'best');
+    subplot(3,1,3); plot(t, d.Qext, 'LineWidth', 1.2); grid on;
+    ylabel('Q_{ext} [N.m]'); xlabel('t [s]'); legend(nomesJ, 'Location', 'bestoutside');
+    salvar(f, pastaFiguras, '14_carga_bolinha');
+end
+
 ep = sqrt(sum((d.p - d.pd).^2, 1));
 fprintf('Erro maximo da ponta: %.3e m;  apos 1.5 s: %.3e m\n', max(ep), max(ep(t > 1.5)));
 fprintf('Figuras salvas em %s\n', pastaFiguras);
@@ -158,6 +171,7 @@ pega = @(n) serie(out, n);
 [~, d.D]    = pega('sim_D');     [~, d.G]  = pega('sim_G');  [~, d.Qext] = pega('sim_Qext');
 [~, d.pd]   = pega('sim_p_d');   [~, d.p]  = pega('sim_p');
 [~, d.e]    = pega('sim_e');     [~, d.de] = pega('sim_de'); [~, d.dde] = pega('sim_dde');
+try, [~, d.FM] = pega('sim_FM'); catch, end
 end
 
 function [t, X] = serie(out, nome)

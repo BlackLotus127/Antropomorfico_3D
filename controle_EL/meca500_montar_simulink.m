@@ -8,6 +8,7 @@ function modelo = meca500_montar_simulink(superficie)
 %
 % Uso (MATLAB Online, na pasta controle_EL):
 %   meca500_montar_simulink(1)   % 1 plano inclinado, 2 elipsoide, 3 superficie qualquer
+%   meca500_montar_simulink(4)   % ciclo de pega e solta: bolinha do berco A ao B
 %   (depois clique em Run no Simulink e, ao final, rode meca500_graficos)
 %
 % Requisitos: Simulink, Simscape, Simscape Multibody. O modelo 3D vem de
@@ -83,6 +84,9 @@ if P.usarFerramenta
     inserir_ferramenta(modelo, fullfile(raiz, 'ferramenta_vacuo_meca500.step'));
 end
 
+%% Cena: mesa (sempre) e, na tarefa 4, bercos A/B e a bolinha
+inserir_cena(modelo, P);
+
 %% Blocos da cadeia (abaixo do modelo 3D, organizados em colunas)
 % Os sinais que voltam (q, dq) ou que vao longe (scopes, CAD) usam blocos
 % Goto/From com o nome do sinal: [q], [q_d], [tau_c]... Assim o diagrama
@@ -103,11 +107,12 @@ PLA = 'Planta (dinamica direta)';
 IDQ = 'Integrador dq';
 IQ  = 'Integrador q';
 CD  = 'Cinematica Direta (q -> 0T_T)';
+CG  = 'Carga externa (bolinha)';
 cx = x0 + [0 150 650 1150 1650 2050 2250 2600];   % colunas
 dina = {'meca500_dinamica','meca500_jacobiano','meca500_cd','meca500_dh_A'};
 cine = {'meca500_jacobiano','meca500_cd','meca500_dh_A'};
 
-add_block('simulink/Sources/Clock', blk('t'), 'Position', [cx(1) y0+190 cx(1)+30 y0+220]);
+add_block('simulink/Sources/Clock', blk('t'), 'Position', [cx(1)-150 y0+190 cx(1)-120 y0+220]);
 fn(blk(PT),  [cx(2) y0      cx(2)+220 y0+420], codigo_planejar(), {'meca500_tarefa'});
 fn(blk(CI),  [cx(3) y0      cx(3)+240 y0+100], codigo_ci(), {'meca500_ci','meca500_cd','meca500_dh_A'});
 fn(blk(VEL), [cx(3) y0+170  cx(3)+240 y0+300], codigo_vel(), cine);
@@ -120,6 +125,7 @@ add_block('simulink/Continuous/Integrator', blk(IDQ), ...
 add_block('simulink/Continuous/Integrator', blk(IQ), ...
     'Position', [cx(7) y0+35 cx(7)+40 y0+75], 'InitialCondition', 'P.q0');
 fn(blk(CD),  [cx(8) y0      cx(8)+240 y0+300], codigo_cd(), {'meca500_cd','meca500_dh_A'});
+fn(blk(CG),  [cx(3) y0+620  cx(3)+240 y0+760], codigo_carga(), {'meca500_carga','meca500_cd','meca500_dh_A'});
 
 % Ligacoes diretas da cadeia principal (fios curtos, da esquerda p/ direita)
 L = @(a, b) add_line(modelo, a, b, 'autorouting', 'on');
@@ -130,6 +136,8 @@ L([IDQ '/1'], [IQ '/1']);
 
 % Saidas com nome (Goto)
 saidas = {
+    't', 1, 't';
+    CG, 1, 'FM';  CG, 2, 'dBola';  CG, 3, 'preso';
     PT, 1, 'T0T_d';  PT, 2, 'V';  PT, 3, 'W';  PT, 4, 'A';  PT, 5, 'alfa';
     PT, 6, 's';  PT, 7, 'p_d';
     CI, 1, 'q_d';  VEL, 1, 'dq_d';  ACE, 1, 'ddq_d';
@@ -138,7 +146,7 @@ saidas = {
     PLA, 5, 'D';  PLA, 6, 'G';  PLA, 7, 'Qext';
     IDQ, 1, 'dq';  IQ, 1, 'q';
     CD, 1, 'p';  CD, 2, 'RPY';  CD, 3, 'e_p';  CD, 4, 'e_o';  CD, 5, 'RPY_d'};
-naCadeia = {'tau_c', 'ddq', 'dq'};   % estes seguem tambem por fio direto
+naCadeia = {'t', 'tau_c', 'ddq', 'dq'};   % estes seguem tambem por fio direto
 for k = 1:size(saidas,1)
     dy = 0;
     if any(strcmp(saidas{k,3}, naCadeia)), dy = 60; end   % rotulo fora do fio
@@ -150,9 +158,10 @@ entradas_blocos = {
     CI, {'T0T_d', 'q'};
     VEL, {'q_d', 'V', 'W'};
     ACE, {'q_d', 'dq_d', 'A', 'alfa'};
-    CTR, {'q_d', 'dq_d', 'ddq_d', 'q', 'dq'};
-    TQ,  {'q_d', 'dq_d', 'ddq_d'};
-    PLA, {'', 'q', 'dq'};            % porta 1 (tau_c) ja ligada direto
+    CTR, {'q_d', 'dq_d', 'ddq_d', 'q', 'dq', 'FM'};
+    TQ,  {'q_d', 'dq_d', 'ddq_d', 'FM'};
+    PLA, {'', 'q', 'dq', 'FM'};      % porta 1 (tau_c) ja ligada direto
+    CG,  {'t', 'q', 'A'};
     CD,  {'q', 'T0T_d'}};
 for k = 1:size(entradas_blocos,1)
     tags = entradas_blocos{k,2};
@@ -198,7 +207,8 @@ sinais = {
     'G', 'G (gravitacional)', 'G';    'Qext', 'Qext', 'Qext';
     'p_d', 'p_d (ponta desejada)', 'p_d';  'p', 'p (ponta obtida)', 'p';
     'RPY_d', 'RPY desejado', 'ang_d_RPY';  'RPY', 'RPY obtido', 'ang_RPY';
-    'e_p', 'e_p (erro de posicao)', 'e_p';  'e_o', 'e_o (erro de orientacao)', 'e_o'};
+    'e_p', 'e_p (erro de posicao)', 'e_p';  'e_o', 'e_o (erro de orientacao)', 'e_o';
+    'FM', 'F e M da bolinha na ponta', 'FM';  'preso', 'bolinha presa (1) ou solta (0)', 'preso'};
 ys = ye + 350;  porColuna = 8;
 for k = 1:size(sinais,1)
     c = floor((k-1)/porColuna);  r = mod(k-1, porColuna);
@@ -249,6 +259,7 @@ sub = {
     IDQ, 'ddq -> dq';
     IQ, 'dq -> q';
     CD, 'CINEMATICA DIRETA (D-H): q -> 0T_T obtida';
+    CG, 'Bolinha na ventosa: F = m(g - a), M = r z_T x F -> Qext = J''[F; M]';
     'q para o CAD', 'q -> 6 juntas do modelo 3D';
     'e = q_d - q', 'Erro de posicao';
     'de = dq_d - dq', 'Erro de velocidade';
@@ -263,6 +274,7 @@ titulos = {
     [cx(5) y0-80],      '4) PLANTA (DINAMICA DIRETA) + INTEGRADORES';
     [cx(8) y0-80],      '5) CINEMATICA DIRETA';
     [cx(4) ye-70],      'ERROS ENTRE DESEJADO E OBTIDO';
+    [cx(3) y0+580],     'CARGA EXTERNA (tarefa 4: bolinha A -> B)';
     [cx(2) ye-70],      'q PARA O MODELO 3D';
     [cx(2) ys-110],     'SCOPES E GRAVACAO NO WORKSPACE (out.sim_*)';
     [xc ys-110],        'COMPARACOES DESEJADO x OBTIDO'};
@@ -326,6 +338,110 @@ a = get_param(ajuste, 'PortHandles');
 f = get_param(ferramenta, 'PortHandles');
 add_line(modelo, anterior.RConn(1), a.LConn(1), 'autorouting', 'on');
 add_line(modelo, a.RConn(1), f.RConn(1), 'autorouting', 'on');
+end
+
+function inserir_cena(modelo, P)
+% Mesa com pernas (para o braco nao ficar flutuando), bercos A e B e a
+% bolinha, nas mesmas medidas da primeira versao do projeto. Tudo preso ao
+% World Frame; a bolinha anda por uma junta cartesiana comandada pelo
+% bloco "Carga externa (bolinha)" (sinal [dBola]).
+C = P.tarefa.ciclo;
+mundo = [modelo '/World Frame'];
+if getSimulinkBlockHandle(mundo) <= 0
+    warning('Nao achei o World Frame: a cena (mesa/bercos) nao foi inserida.');
+    return
+end
+todos = setdiff(find_system(modelo, 'SearchDepth', 1, 'Type', 'Block'), {modelo});
+pc = cell2mat(get_param(todos, 'Position'));
+x = min(pc(:,1)) - 1300;  y = min(pc(:,2));
+w = get_param(mundo, 'PortHandles');
+cinza = '[0.78 0.80 0.83]';  verde = '[0.15 0.65 0.30]';  azul = '[0.10 0.35 0.50]';
+
+% Tampo e quatro pernas
+fixo(modelo, w, 'Posicao da mesa', 1000*C.mesaCentroW, 'Mesa', ...
+    'sm_lib/Body Elements/Brick Solid', {'BrickDimensions', mat2str(1000*C.mesaDim.'), ...
+    'BrickDimensionsUnits', 'mm', 'GraphicDiffuseColor', cinza}, [x y]);
+alturaPerna = 400;  topo = 1000*(C.mesaCentroW(3) - C.mesaDim(3)/2);
+cantos = [1 1; -1 1; 1 -1; -1 -1];
+for k = 1:4
+    centro = 1000*C.mesaCentroW + [cantos(k,1)*(500*C.mesaDim(1) - 30); ...
+        cantos(k,2)*(500*C.mesaDim(2) - 30); 0];
+    centro(3) = topo - alturaPerna/2;
+    fixo(modelo, w, sprintf('Posicao da perna %d', k), centro, sprintf('Perna %d', k), ...
+        'sm_lib/Body Elements/Brick Solid', {'BrickDimensions', sprintf('[30 30 %d]', alturaPerna), ...
+        'BrickDimensionsUnits', 'mm', 'GraphicDiffuseColor', cinza}, [x y+100*k]);
+end
+if P.tarefa.tipo ~= 4, return; end
+
+% Bercos (anel: raio interno 20 mm, externo 30 mm, altura 15 mm)
+anel = {'RevolutionCrossSection', '[20 15; 20 0; 30 0; 30 15]', ...
+    'RevolutionCrossSectionUnits', 'mm', 'GraphicDiffuseColor', verde};
+fixo(modelo, w, 'Posicao do berco A', 1000*C.bercoAW, 'Berco A', ...
+    'sm_lib/Body Elements/Revolved Solid', anel, [x y+600]);
+fixo(modelo, w, 'Posicao do berco B', 1000*C.bercoBW, 'Berco B', ...
+    'sm_lib/Body Elements/Revolved Solid', anel, [x y+700]);
+
+% Bolinha: World -> centro em A -> junta cartesiana (x, y, z) -> esfera
+cA = 1000*(C.bercoAW + [0; 0; C.alturaCentro]);
+yb = y + 850;
+tr = add_block('sm_lib/Frames and Transforms/Rigid Transform', ...
+    [modelo '/Posicao inicial da bolinha (berco A)'], 'Position', [x yb x+40 yb+40]);
+set_param(tr, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
+    'TranslationCartesianOffset', mat2str(cA.'), 'TranslationCartesianOffsetUnits', 'mm');
+jb = add_block('sm_lib/Joints/Cartesian Joint', [modelo '/Movimento da bolinha (x, y, z)'], ...
+    'Position', [x+150 yb x+210 yb+80]);
+for e = {'Px', 'Py', 'Pz'}
+    try, set_param(jb, [e{1} 'MotionActuationMode'], 'InputMotion'); catch, end
+    try, set_param(jb, [e{1} 'ForceActuationMode'], 'ComputedForce'); catch, end
+end
+sb = add_block('sm_lib/Body Elements/Spherical Solid', [modelo '/Bolinha'], ...
+    'Position', [x+300 yb x+340 yb+40]);
+try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleVisualProperties'); catch, end
+set_param(sb, 'SphereRadius', num2str(1000*C.raioBola), 'SphereRadiusUnits', 'mm', ...
+    'GraphicDiffuseColor', azul);
+try
+    set_param(sb, 'InertiaType', 'PointMass', 'Mass', num2str(C.massaBola), 'MassUnits', 'kg');
+catch
+end
+pt = get_param(tr, 'PortHandles');  pj = get_param(jb, 'PortHandles');  ps = get_param(sb, 'PortHandles');
+add_line(modelo, w.RConn(1), pt.LConn(1), 'autorouting', 'on');
+add_line(modelo, pt.RConn(1), pj.LConn(1), 'autorouting', 'on');
+add_line(modelo, pj.RConn(1), ps.RConn(1), 'autorouting', 'on');
+if numel(pj.LConn) < 4
+    warning(['Nao consegui colocar a junta da bolinha em "movimento por entrada": ' ...
+        'ela fica parada no berco A no 3D (a dinamica da carga continua valendo).']);
+    return
+end
+% [dBola] (m) -> Demux -> conversores (mesmo tipo das juntas do braco)
+dm = add_block('simulink/Signal Routing/Demux', [modelo '/dBola em x, y, z'], ...
+    'Outputs', '3', 'Position', [x-150 yb x-145 yb+90]);
+hf = add_block('simulink/Signal Routing/From', [modelo '/De dBola'], 'GotoTag', 'dBola', ...
+    'ShowName', 'off', 'Position', [x-290 yb+34 x-200 yb+56]);
+pf = get_param(hf, 'PortHandles');  pd = get_param(dm, 'PortHandles');
+add_line(modelo, pf.Outport(1), pd.Inport(1));
+eixos = 'xyz';
+for k = 1:3
+    cv = add_block([modelo '/Entrada J2 em rad'], [modelo '/Bolinha ' eixos(k) ' em m'], ...
+        'Position', [x-80 yb+(k-1)*30 x-65 yb+(k-1)*30+16]);
+    try, set_param(cv, 'Unit', 'm'); catch, end
+    pc2 = get_param(cv, 'PortHandles');
+    add_line(modelo, pd.Outport(k), pc2.Inport(1), 'autorouting', 'on');
+    add_line(modelo, pc2.RConn(1), pj.LConn(k+1), 'autorouting', 'on');
+end
+end
+
+function fixo(modelo, w, nomeT, offset, nomeS, biblioteca, parametros, xy)
+% Rigid Transform (translacao em mm a partir do World Frame) + solido.
+tr = add_block('sm_lib/Frames and Transforms/Rigid Transform', [modelo '/' nomeT], ...
+    'Position', [xy(1) xy(2) xy(1)+40 xy(2)+40]);
+set_param(tr, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
+    'TranslationCartesianOffset', mat2str(offset(:).', 6), 'TranslationCartesianOffsetUnits', 'mm');
+sb = add_block(biblioteca, [modelo '/' nomeS], 'Position', [xy(1)+150 xy(2) xy(1)+190 xy(2)+40]);
+try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleVisualProperties'); catch, end
+set_param(sb, parametros{:});
+pt = get_param(tr, 'PortHandles');  ps = get_param(sb, 'PortHandles');
+add_line(modelo, w.RConn(1), pt.LConn(1), 'autorouting', 'on');
+add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
 end
 
 function fn(caminho, pos, codigo, arquivos)
@@ -426,24 +542,24 @@ end
 
 function c = codigo_controlador()
 c = sprintf([ ...
-'function tau_c = controlador(q_d, dq_d, ddq_d, q, dq, P)\n' ...
+'function tau_c = controlador(q_d, dq_d, ddq_d, q, dq, FM, P)\n' ...
 '%% Torque computado (usa a DINAMICA INVERSA do modelo do controlador):\n' ...
 '%% tau_c = M[ddq_d + Kd(dq_d - dq) + Kp(q_d - q)] + H1 + H2 + D + G - Qext\n' ...
 '[M, H1, H2, D, G] = meca500_dinamica(q, dq, P.modelo);\n' ...
 'J = meca500_jacobiano(q, zeros(6,1), P);\n' ...
-'Qext = J.'' * [P.Fext; P.Mext];\n' ...
+'Qext = J.'' * FM;   %% FM = [F; M] externos (bolinha, se houver)\n' ...
 'u = ddq_d + P.ctrl.Kd.*(dq_d - dq) + P.ctrl.Kp.*(q_d - q);\n' ...
 'tau_c = M*u + H1 + H2 + D + G - Qext;\n']);
 end
 
 function c = codigo_planta()
 c = sprintf([ ...
-'function [ddq, Mddq, H1, H2, D, G, Qext] = planta(tau_c, q, dq, P)\n' ...
+'function [ddq, Mddq, H1, H2, D, G, Qext] = planta(tau_c, q, dq, FM, P)\n' ...
 '%% Planta (DINAMICA DIRETA por Euler-Lagrange, pseudoinercia):\n' ...
 '%% ddq = M^-1 (tau_c - H1 - H2 - D - G + Qext)\n' ...
 '[M, H1, H2, D, G] = meca500_dinamica(q, dq, P);\n' ...
 'J = meca500_jacobiano(q, zeros(6,1), P);\n' ...
-'Qext = J.'' * [P.Fext; P.Mext];   %% Qext = JL''*F + JA''*Mom\n' ...
+'Qext = J.'' * FM;   %% Qext = JL''*F + JA''*M  (F, M da bolinha)\n' ...
 'ddq = M \\ (tau_c - H1 - H2 - D - G + Qext);\n' ...
 'Mddq = M*ddq;\n']);
 end
@@ -465,11 +581,19 @@ c = sprintf([ ...
 'e_o = 0.5*(cross(R(:,1), Rd(:,1)) + cross(R(:,2), Rd(:,2)) + cross(R(:,3), Rd(:,3)));\n']);
 end
 
+function c = codigo_carga()
+c = sprintf([ ...
+'function [FM, dBola, preso] = carga(t, q, A, P)\n' ...
+'%% Esforco externo na ponta. Tarefa 4: bolinha presa na ventosa entre a\n' ...
+'%% pega (berco A) e a soltura (berco B). Nas superficies: P.Fext, P.Mext.\n' ...
+'[FM, dBola, preso] = meca500_carga(t, q, A, P);\n']);
+end
+
 function c = codigo_torque_calculado()
 c = sprintf([ ...
-'function tau = torque_calculado(q_d, dq_d, ddq_d, P)\n' ...
+'function tau = torque_calculado(q_d, dq_d, ddq_d, FM, P)\n' ...
 '%% Dinamica inversa ao longo da trajetoria desejada (comparacao com tau_c)\n' ...
 '[M, H1, H2, D, G] = meca500_dinamica(q_d, dq_d, P);\n' ...
 'J = meca500_jacobiano(q_d, zeros(6,1), P);\n' ...
-'tau = M*ddq_d + H1 + H2 + D + G - J.''*[P.Fext; P.Mext];\n']);
+'tau = M*ddq_d + H1 + H2 + D + G - J.''*FM;\n']);
 end

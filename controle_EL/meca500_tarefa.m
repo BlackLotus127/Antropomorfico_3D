@@ -21,6 +21,11 @@ function [T0T, V, W, A, Alfa, s, n] = meca500_tarefa(t, P) %#codegen
 %   x_T = tangente a trajetoria (projetada no plano tangente)
 %   y_T = z_T x x_T  (produto vetorial; base ortonormal destrogira)
 S = P.tarefa;
+if S.tipo == 4
+    [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S);
+    n = [0; 0; 1];
+    return
+end
 [s, ds, dds] = perfil5(t, S.tInicio, S.duracao);
 
 [p, R, n] = pose_geometrica(s, S);
@@ -41,6 +46,47 @@ A    = ddp*ds^2 + dp*dds;
 W    = w*ds;
 Alfa = dw*ds^2 + w*dds;
 T0T  = [R, p; 0 0 0 1];
+end
+
+function [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S)
+% Ciclo de pega e solta A -> B (tarefa 4). A trajetoria e definida no
+% espaco cartesiano por trechos entre pontos de passagem, cada um com
+% perfil de 5a ordem (velocidade e aceleracao nulas nos pontos). Assim a
+% derivada no tempo e continua ate a aceleracao e as derivadas podem ser
+% obtidas por diferencas centrais no tempo.
+% Referencial da ferramenta: z_T vertical para baixo (ventosa ataca o topo
+% da esfera), x_T radial (acompanha o giro da base), y_T = z_T x x_T.
+h = 1e-4;
+[p, R, s] = pose_ciclo(t, S);
+[pm, Rm] = pose_ciclo(t - h, S);
+[pp, Rp] = pose_ciclo(t + h, S);
+[~, Rmm] = pose_ciclo(t - 2*h, S);
+[~, Rpp] = pose_ciclo(t + 2*h, S);
+V    = (pp - pm)/(2*h);
+A    = (pp - 2*p + pm)/h^2;
+W    = vetor_w(Rp, Rm, R, h);
+Alfa = (vetor_w(Rpp, R, Rp, h) - vetor_w(R, Rmm, Rm, h))/(2*h);
+T0T  = [R, p; 0 0 0 1];
+end
+
+function [p, R, s] = pose_ciclo(t, S)
+C = S.ciclo;
+nTrechos = numel(C.duracoes);
+tau = t - S.tInicio;
+k = 1;  t0 = 0;
+while k < nTrechos && tau > t0 + C.duracoes(k)
+    t0 = t0 + C.duracoes(k);
+    k = k + 1;
+end
+[u, ~, ~] = perfil5(tau, t0, C.duracoes(k));
+a = C.pontos(:, k);  b = C.pontos(:, k+1);
+p = (1 - u)*a + u*b + [0; 0; 4*C.arco(k)*u*(1 - u)];
+radial = [p(1); p(2); 0]/sqrt(p(1)^2 + p(2)^2);
+z = [0; 0; -1];
+x = radial;
+y = cross(z, x);
+R = [x, y, z];
+s = min(max(tau/sum(C.duracoes), 0), 1);
 end
 
 function w = vetor_w(Rmais, Rmenos, Rc, h)

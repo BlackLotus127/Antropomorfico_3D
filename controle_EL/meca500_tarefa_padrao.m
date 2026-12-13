@@ -5,6 +5,7 @@ function S = meca500_tarefa_padrao(tipo)
 %   tipo = 1 : plano inclinado
 %   tipo = 2 : elipsoide
 %   tipo = 3 : superficie qualquer  z = z0 + Amp*sin(2*pi*(x-xc)/L)*cos(2*pi*(y-yc)/L)
+%   tipo = 4 : ciclo de pega e solta: leva a bolinha do berco A ao berco B
 %
 % Posicoes escolhidas com meca500_workspace: toda a volta alcancavel com
 % folga minima de ~20 graus em relacao aos limites articulares.
@@ -31,6 +32,34 @@ S.elipsoide.latitude  = deg2rad(25);
 S.ondulada.amplitude = 0.010;
 S.ondulada.L         = 0.120;
 
+% Ciclo A -> B (tarefa extra). Mesma cena da primeira versao do projeto:
+% mesa 500x400x20 mm, bercos (aneis r = 20..30 mm, 15 mm de altura) e
+% esfera de raio 25 mm. Coordenadas do mundo {W} do CAD, em metros:
+C.mesaCentroW  = [0; -0.100; -0.09563];   % centro do tampo
+C.mesaDim      = [0.500; 0.400; 0.020];
+C.bercoAW      = [-0.100; -0.100; -0.08563];   % base do berco A (sobre o tampo)
+C.bercoBW      = [ 0.100; -0.100; -0.08563];
+C.raioBola     = 0.025;
+C.massaBola    = 0.030;                        % [kg] bolinha leve (plastico)
+C.alturaCentro = 0.030;   % centro da esfera acima da base do berco (15 + 15 mm)
+% {W} -> {0}: p_0 = inv(W_T_0) p_W   (mesma W_T_0 de meca500_parametros)
+TW0 = [0 1 0 -0.015543071; -1 0 0 0; 0 0 1 0; 0 0 0 1];
+paraBase = @(pW) TW0(1:3,1:3).'*(pW - TW0(1:3,4));
+topoA = paraBase(C.bercoAW + [0; 0; C.alturaCentro + C.raioBola]);   % ponta encosta no topo
+topoB = paraBase(C.bercoBW + [0; 0; C.alturaCentro + C.raioBola]);
+subida = [0; 0; 0.050];                         % aproximacao vertical de 50 mm
+casa   = [0.170; 0.5*(topoA(2) + topoB(2)); 0.060];   % pose de repouso
+% Trechos (cada um com perfil de 5a ordem: para em cada ponto de passagem)
+%  1 casa->acima A | 2 desce A | 3 pega | 4 sobe A | 5 arco A->B
+%  6 desce B | 7 solta | 8 sobe B | 9 volta para casa
+C.pontos  = [casa, topoA+subida, topoA, topoA, topoA+subida, ...
+             topoB+subida, topoB, topoB, topoB+subida, casa];
+C.duracoes = [1.5 1.0 0.6 1.0 2.5 1.0 0.6 1.0 1.5];
+C.arco     = [0 0 0 0 0.040 0 0 0 0];          % elevacao extra no meio do trecho [m]
+C.tPega    = sum(C.duracoes(1:2)) + 0.3;      % instantes relativos a tInicio
+C.tSolta   = sum(C.duracoes(1:6)) + 0.3;
+S.ciclo = C;
+
 switch tipo
     case 1
         % centro ja esta sobre o plano
@@ -39,7 +68,10 @@ switch tipo
         S.centro = [0.140; 0.000; 0.020 - S.elipsoide.semieixos(3)];  % centro do elipsoide
     case 3
         S.centro = [0.140; 0.000; 0.000];  % centro da projecao; z0 = S.centro(3)
+    case 4
+        S.duracao = sum(C.duracoes);
+        S.centro  = casa;
     otherwise
-        error('Superficie desconhecida: use 1, 2 ou 3.');
+        error('Tarefa desconhecida: use 1, 2, 3 (superficies) ou 4 (ciclo A -> B).');
 end
 end
