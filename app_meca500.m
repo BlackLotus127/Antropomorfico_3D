@@ -214,7 +214,7 @@ atualizar_ganhos();
             switch acao
                 case 'workspace'
                     escrever(sprintf('> Espaco de trabalho - tarefa %d (%s)...', tarefa, nomes{tarefa}));
-                    dW = meca500_workspace(tarefa, [], false);
+                    dW = meca500_workspace(tarefa, 15000, false);   % 15 mil amostras: rapido e com borda limpa
                     escrever(sprintf('  Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus: %s.', ...
                         1000*dW.alcance, dW.margemMin, dW.situacao));
                     try

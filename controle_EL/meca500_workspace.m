@@ -134,7 +134,7 @@ if exist('sgtitle', 'file')
 end
 pasta = fullfile(fileparts(mfilename('fullpath')), 'figuras', sprintf('tarefa%d', S.tipo));
 if ~exist(pasta, 'dir'), mkdir(pasta); end
-try, print(fig, fullfile(pasta, '00_workspace.png'), '-dpng', '-r110'); catch, end
+meca500_salvar_png(fig, fullfile(pasta, '00_workspace.png'));
 fprintf('Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus (t = %.2f s): %s.\n', ...
     1000*max(r), mMin, tt(kMin), situacao);
 if ~mostrar, close(fig); end

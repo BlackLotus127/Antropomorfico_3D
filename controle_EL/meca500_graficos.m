@@ -30,6 +30,21 @@ if isstruct(entrada) && isfield(entrada, 'qd')
 else
     d = ler_simulink(entrada);
 end
+% Muitos pontos (passo variavel do Simulink) deixam os graficos lentos:
+% usa no maximo 3000 instantes, igualmente espacados na lista.
+nt0 = numel(d.t);
+if nt0 > 3000
+    idx = unique(round(linspace(1, nt0, 3000)));
+    for c = fieldnames(d).'
+        v = d.(c{1});
+        if ~isnumeric(v) || isscalar(v), continue, end
+        if size(v, 2) == nt0
+            d.(c{1}) = v(:, idx);
+        elseif size(v, 1) == nt0
+            d.(c{1}) = v(idx, :);
+        end
+    end
+end
 t = d.t(:).';
 nomesJ = {'J1','J2','J3','J4','J5','J6'};
 
@@ -56,7 +71,7 @@ for j = 1:6
     subplot(3, 2, j); hold on; grid on;
     for k = 1:numel(termos), plot(t, termos{k}(j,:), 'LineWidth', 1.2); end
     title(nomesJ{j}); xlabel('t [s]'); ylabel('[N.m]');
-    if j == 1, legend(rot, 'Location', 'best'); end
+    if j == 1, legend(rot, 'Location', 'northeast'); end
 end
 salvar(f, pastaFiguras, '08_termos_dinamica');
 
@@ -66,7 +81,7 @@ rms = zeros(6, numel(termos));
 for k = 1:numel(termos), rms(:,k) = sqrt(mean(termos{k}.^2, 2)); end
 bar(rms); set(gca, 'YScale', 'log'); grid on;
 set(gca, 'XTickLabel', nomesJ); ylabel('valor RMS [N.m] (escala log)');
-legend(rot, 'Location', 'bestoutside');
+legend(rot, 'Location', 'eastoutside');
 title('Parcela de cada termo da equacao de Euler-Lagrange');
 salvar(f, pastaFiguras, '09_preponderancia');
 fprintf('\nValor RMS de cada termo [N.m] (linhas J1..J6):\n');
@@ -119,12 +134,12 @@ salvar(f, pastaFiguras, '13_ganhos');
 if isfield(d, 'FM') && any(d.FM(:) ~= 0)
     f = meca500_figura('Carga da bolinha', [1000 600]);
     subplot(3,1,1); plot(t, d.FM(1:3,:), 'LineWidth', 1.3); grid on;
-    ylabel('F [N]'); legend('F_x', 'F_y', 'F_z', 'Location', 'best');
+    ylabel('F [N]'); legend('F_x', 'F_y', 'F_z', 'Location', 'northeast');
     title('Esforco da bolinha na ponta: F = m(g - a), M = r z_T x F  ->  Qext = J^T[F; M]');
     subplot(3,1,2); plot(t, 1000*d.FM(4:6,:), 'LineWidth', 1.3); grid on;
-    ylabel('M [N.mm]'); legend('M_x', 'M_y', 'M_z', 'Location', 'best');
+    ylabel('M [N.mm]'); legend('M_x', 'M_y', 'M_z', 'Location', 'northeast');
     subplot(3,1,3); plot(t, d.Qext, 'LineWidth', 1.2); grid on;
-    ylabel('Q_{ext} [N.m]'); xlabel('t [s]'); legend(nomesJ, 'Location', 'bestoutside');
+    ylabel('Q_{ext} [N.m]'); xlabel('t [s]'); legend(nomesJ, 'Location', 'eastoutside');
     salvar(f, pastaFiguras, '14_carga_bolinha');
 end
 
@@ -141,7 +156,7 @@ for j = 1:6
     if ~isempty(B), plot(t, B(j,:), 'r--', 'LineWidth', 1.2); end
     title(nomes{j}); xlabel('t [s]'); ylabel(yl);
     if j == 1
-        if isempty(B), legend(la); else, legend(la, lb, 'Location', 'best'); end
+        if isempty(B), legend(la); else, legend(la, lb, 'Location', 'northeast'); end
     end
 end
 if exist('sgtitle', 'file'), sgtitle(tit); end
@@ -175,7 +190,7 @@ end
 
 function salvar(f, pasta, nome)
 try
-    print(f, fullfile(pasta, [nome '.png']), '-dpng', '-r110');
+    meca500_salvar_png(f, fullfile(pasta, [nome '.png']));
 catch
 end
 end

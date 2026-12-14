@@ -20,7 +20,7 @@ nomesClasse = {sprintf('Boa margem posicional (>= %d graus)', limiar), ...
 cores = [.10 .70 .72; 1 .55 .05; .90 .15 .15];
 
 % Casca 3D (subamostra para ficar rapido)
-sel = 1:max(1, floor(size(pts,1)/15000)):size(pts,1);
+sel = 1:max(1, ceil(size(pts,1)/6000)):size(pts,1);   % no maximo ~6000 pontos (rapido)
 try
     Fc = boundary(pts(sel,1), pts(sel,2), pts(sel,3), 0.8);
 catch
@@ -73,11 +73,10 @@ hold(a3, 'on');  hold(a2, 'on');
 % 3D
 hCasca = patch(a3, 'Faces', Fc, 'Vertices', Vc, 'FaceColor', [.12 .55 .95], ...
     'FaceAlpha', .15, 'EdgeColor', 'none');
-hAm = gobjects(3, 1);
-for j = 1:3
-    k = classe == j;
-    hAm(j) = scatter3(a3, pts(k,1), pts(k,2), pts(k,3), 4, cores(j,:), 'filled', 'Visible', 'off');
-end
+% amostras no 3D: so desenhadas quando "Mostrar amostras" for marcado (e no
+% maximo 6000, para a janela nao travar)
+hAm = [];
+mostra3d = 1:max(1, ceil(size(pts,1)/6000)):size(pts,1);
 hCena = desenhar_cena(a3, d);
 hPlano = patch(a3, 'Faces', [1 2 3; 1 3 4], 'Vertices', zeros(4, 3), 'FaceColor', [.95 .67 .15], ...
     'FaceAlpha', .12, 'EdgeColor', [.95 .67 .15]);
@@ -145,7 +144,14 @@ enquadrar();
     function atualizar()
         k = plano.Value;  [i1, i2] = eixos2d(k);  nomes = 'xyz';
         set(hCasca, 'Visible', onoff(casca.Value));
-        set(hAm, 'Visible', onoff(amostras.Value));
+        if amostras.Value && isempty(hAm)
+            hAm = gobjects(3, 1);
+            for j = 1:3
+                k = mostra3d(classe(mostra3d) == j);
+                hAm(j) = plot3(a3, pts(k,1), pts(k,2), pts(k,3), '.', 'Color', cores(j,:), 'MarkerSize', 4);
+            end
+        end
+        if ~isempty(hAm), set(hAm, 'Visible', onoff(amostras.Value)); end
         set(hCena, 'Visible', onoff(cena.Value));
         % plano de corte no 3D
         lo = min(pts, [], 1);  hi = max(pts, [], 1);

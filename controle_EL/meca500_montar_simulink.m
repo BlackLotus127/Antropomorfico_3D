@@ -358,6 +358,39 @@ a = get_param(ajuste, 'PortHandles');
 f = get_param(ferramenta, 'PortHandles');
 add_line(modelo, anterior.RConn(1), a.LConn(1), 'autorouting', 'on');
 add_line(modelo, a.RConn(1), f.RConn(1), 'autorouting', 'on');
+% Referencial da ponta {T}: no CAD, {T} = face da flange + 80 mm no z dela,
+% com a mesma orientacao (conferido com a D-H: {W}T_T = {W}T_0 * 0T_6 * 6T_T).
+tcp = [modelo '/Ponta da ferramenta {T}'];
+add_block('sm_lib/Frames and Transforms/Rigid Transform', tcp, 'Position', pos + [225 90 265 90]);
+set_param(tcp, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
+    'TranslationCartesianOffset', '[0 0 80]', 'TranslationCartesianOffsetUnits', 'mm');
+t = get_param(tcp, 'PortHandles');
+add_line(modelo, a.RConn(1), t.LConn(1), 'autorouting', 'on');
+triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50);
+end
+
+function triade(modelo, porta, prefixo, xy, L)
+% Referencial visivel: tres barras coloridas a partir da origem do frame
+% ligado em "porta" (x vermelho, y verde, z azul), de comprimento L [mm].
+eixos = {'x', [L 3 3], [L/2 0 0], '[0.90 0.15 0.15]';
+         'y', [3 L 3], [0 L/2 0], '[0.15 0.80 0.25]';
+         'z', [3 3 L], [0 0 L/2], '[0.20 0.40 0.95]'};
+for k = 1:3
+    yk = xy(2) + 60*(k-1);
+    tr = add_block('sm_lib/Frames and Transforms/Rigid Transform', ...
+        [modelo '/' prefixo ' ' eixos{k,1} ' (posicao)'], 'Position', [xy(1) yk xy(1)+30 yk+30]);
+    set_param(tr, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
+        'TranslationCartesianOffset', mat2str(eixos{k,3}), 'TranslationCartesianOffsetUnits', 'mm');
+    sb = add_block('sm_lib/Body Elements/Brick Solid', [modelo '/' prefixo ' ' eixos{k,1}], ...
+        'Position', [xy(1)+80 yk xy(1)+110 yk+30]);
+    try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleVisualProperties'); catch, end
+    set_param(sb, 'BrickDimensions', mat2str(eixos{k,2}), 'BrickDimensionsUnits', 'mm', ...
+        'GraphicDiffuseColor', eixos{k,4});
+    try, set_param(sb, 'InertiaType', 'PointMass', 'Mass', '1e-6', 'MassUnits', 'kg'); catch, end
+    pt = get_param(tr, 'PortHandles');  ps = get_param(sb, 'PortHandles');
+    add_line(modelo, porta, pt.LConn(1), 'autorouting', 'on');
+    add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
+end
 end
 
 function inserir_cena(modelo, P)
@@ -391,6 +424,17 @@ for k = 1:4
         'sm_lib/Body Elements/Brick Solid', {'BrickDimensions', sprintf('[30 30 %d]', alturaPerna), ...
         'BrickDimensionsUnits', 'mm', 'GraphicDiffuseColor', cinza}, [x y+100*k]);
 end
+
+% Referencial da base {0} (o da D-H): {W} -> {0} = Rz(-90 graus) e x = -15,543 mm
+b0 = add_block('sm_lib/Frames and Transforms/Rigid Transform', [modelo '/Base {0}'], ...
+    'Position', [x+500 y+100 x+540 y+140]);
+set_param(b0, 'TranslationMethod', 'Cartesian', 'TranslationCartesianOffset', ...
+    mat2str(1000*P.T_W0(1:3,4).', 8), 'TranslationCartesianOffsetUnits', 'mm', ...
+    'RotationMethod', 'ArbitraryAxis', 'RotationArbitraryAxis', '[0 0 1]', ...
+    'RotationAngle', '-90', 'RotationAngleUnits', 'deg');
+pb = get_param(b0, 'PortHandles');
+add_line(modelo, w.RConn(1), pb.LConn(1), 'autorouting', 'on');
+triade(modelo, pb.RConn(1), 'Eixo {0}', [x+600 y+100], 80);
 
 % Superficie de teste e caminho desejado da ponta, so visuais (STL gerado na
 % hora por meca500_cena_stl), para ver no 3D onde o braco deve passar.
