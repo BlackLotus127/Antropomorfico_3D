@@ -256,7 +256,7 @@ atualizar_ganhos();
                     escrever('> Mesma cadeia em MATLAB puro (Runge-Kutta 4), sem Simulink...');
                     d = meca500_simular_sem_simulink(tarefa, [], o);
                     pf = fullfile(pasta, 'figuras', sprintf('tarefa%d_sem_simulink', tarefa)); %#ok<NASGU>
-                    escrever(evalc('meca500_graficos(d, pf, false);'));
+                    rodar_graficos(d, pf);
                     escrever('  Graficos salvos (sem abrir janelas) em figuras/tarefa*_sem_simulink.');
                     assignin('base', 'd', d);
                 case 'diagnosticar'
@@ -417,8 +417,22 @@ atualizar_ganhos();
         out = evalin('base', 'out'); %#ok<NASGU>
         escrever('> Gerando os graficos (desejado x obtido, erros, torques, termos da dinamica)...');
         pf = fullfile(pasta, 'figuras', sprintf('tarefa%d', tarefa)); %#ok<NASGU>
-        escrever(evalc('meca500_graficos(out, pf, false);'));
+        rodar_graficos(out, pf);
         escrever(sprintf('  Graficos salvos em figuras/tarefa%d (sem abrir janelas).', tarefa));
+    end
+
+    function rodar_graficos(dd, pf) %#ok<INUSD>
+        % No MATLAB Online (MATLAB Drive), logo depois de trocar os arquivos da
+        % pasta, o MATLAB as vezes guarda a versao antiga e da "Can't open file".
+        % Nesse caso: recarrega a lista de arquivos e tenta mais uma vez.
+        try
+            escrever(evalc('meca500_graficos(dd, pf, false);'));
+        catch ME
+            if isempty(strfind(lower(ME.message), 'open file')), rethrow(ME); end
+            escrever('  O MATLAB nao abriu meca500_graficos.m; recarregando a pasta e tentando de novo...');
+            evalin('base', 'clear meca500_graficos; rehash;');
+            escrever(evalc('meca500_graficos(dd, pf, false);'));
+        end
     end
 
     function ver_graficos(tarefa)
