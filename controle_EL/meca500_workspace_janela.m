@@ -214,7 +214,7 @@ h(end+1) = patch(a, 'Faces', [1 2 3; 1 3 4], 'Vertices', m(:,1:4).', 'FaceColor'
     'FaceAlpha', .35, 'EdgeColor', 'none');
 [u, v] = meshgrid(linspace(-1, 1, 30));
 switch S.tipo
-    case 1
+    case {1, 5}
         a1 = S.plano.inclinacao;  a2 = S.plano.rolagem;
         Rn = [cos(a1) 0 sin(a1); 0 1 0; -sin(a1) 0 cos(a1)]*[1 0 0; 0 cos(a2) -sin(a2); 0 sin(a2) cos(a2)];
         L = 2.2*S.raio;

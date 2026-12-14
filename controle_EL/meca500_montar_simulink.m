@@ -9,6 +9,7 @@ function modelo = meca500_montar_simulink(superficie, opcoes)
 % Uso (MATLAB Online, na pasta controle_EL):
 %   meca500_montar_simulink(1)   % 1 plano inclinado, 2 elipsoide, 3 superficie qualquer
 %   meca500_montar_simulink(4)   % ciclo de pega e solta: bolinha do berco A ao B
+%   meca500_montar_simulink(5)   % reta no plano inclinado
 %   (depois clique em Run no Simulink e, ao final, rode meca500_graficos)
 %
 % Requisitos: Simulink, Simscape, Simscape Multibody. O modelo 3D vem de
@@ -459,7 +460,7 @@ try
         visual_stl(modelo, w, 'Superficie da tarefa', arqs.superficie, '[0.95 0.70 0.30]', 0.6, [x y+480]);
     end
     visual_stl(modelo, w, 'Caminho desejado da ponta', arqs.trajetoria, '[0.90 0.10 0.10]', 1, [x+250 y+480]);
-    if any(P.tarefa.tipo == [1 3])   % pedestal: a placa nao fica flutuando sobre a mesa
+    if any(P.tarefa.tipo == [1 3 5])   % pedestal: a placa nao fica flutuando sobre a mesa
         cW = 1000*(P.T_W0(1:3,1:3)*P.tarefa.centro + P.T_W0(1:3,4));
         h = cW(3) - 3 - 1000*(C.mesaCentroW(3) + C.mesaDim(3)/2);
         fixo(modelo, w, 'Posicao do pedestal', [cW(1); cW(2); cW(3) - 3 - h/2], 'Pedestal da superficie', ...

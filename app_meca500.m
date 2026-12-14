@@ -70,8 +70,8 @@ e.RowHeight = {px(30), px(48), px(22), px(30), px(30), px(30), px(30), px(26), 4
 e.ColumnWidth = {'1x', '1x'};  e.Padding = [14 10 14 10];  e.RowSpacing = 6;
 
 tarefas = {'1 - Plano inclinado', '2 - Elipsoide', '3 - Superficie qualquer (ondulada)', ...
-    '4 - Levar a bolinha do berco A ao berco B'};
-ddTarefa = uidropdown(e, 'Items', tarefas, 'ItemsData', 1:4, 'Value', 1, ...
+    '4 - Levar a bolinha do berco A ao berco B', '5 - Reta no plano inclinado'};
+ddTarefa = uidropdown(e, 'Items', tarefas, 'ItemsData', 1:5, 'Value', 1, ...
     'FontSize', fs + 1, 'FontWeight', 'bold', 'ValueChangedFcn', @(~,~) atualizar_descricao());
 lugar(ddTarefa, 1, [1 2]);
 lbDesc = uilabel(e, 'Text', '', 'WordWrap', 'on', 'VerticalAlignment', 'top', ...
@@ -175,7 +175,10 @@ atualizar_ganhos();
              'Mostra a ferramenta acompanhando uma superficie qualquer (normal pelo gradiente).']
             ['Tarefa extra: pega a bolinha no berco A, leva em arco e solta no berco B. ' ...
              'Trajetoria cartesiana por trechos (5a ordem), ferramenta vertical, e a bolinha ' ...
-             'entra na dinamica como carga: F = m(g - a), Qext = J''[F; M].']};
+             'entra na dinamica como carga: F = m(g - a), Qext = J''[F; M].']
+            ['Reta de 100 mm sobre o mesmo plano inclinado da tarefa 1, de uma ponta a outra ' ...
+             '(perfil de 5a ordem). Como a reta nao curva, a ferramenta nao gira: z = -normal, ' ...
+             'x = direcao da reta, y = z x x, constantes.']};
         lbDesc.Text = textos{ddTarefa.Value};
         atualizar_pronto();
     end
@@ -401,7 +404,7 @@ atualizar_ganhos();
             [~, linhas] = meca500_arquivos_cad(atual.nome);
         end
         escrever(linhas);
-        for k = 1:4
+        for k = 1:5
             if isfile(arquivo_pronto(k)), escrever(sprintf('  modelo pronto da tarefa %d: sim', k)); end
         end
     end

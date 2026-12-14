@@ -82,7 +82,7 @@ Planejamento $\rightarrow$ Cinemática inversa $\rightarrow$ Controlador $\right
 
 \noindent com \textit{scopes} das juntas. Também são exigidos: o espaço de trabalho calculado antes da trajetória; o referencial da ferramenta formado pela tangente à trajetória, pela normal à superfície e pelo produto vetorial das duas; trajetórias sobre um plano inclinado, um elipsoide e uma superfície qualquer; o cálculo automático dos ganhos do controlador; a comparação entre o torque de saída do Simulink e o torque calculado; e a análise separada dos termos inercial, centrífugo, de Coriolis e gravitacional.
 
-O modelo do Simulink é montado por código, a partir do CAD do robô. A interface envia ao Simulink apenas uma estrutura de parâmetros constantes, $P$: geometria de Denavit--Hartenberg, massas, centros de massa, matrizes de pseudoinércia, limites das juntas, ganhos e descrição da tarefa. Nenhuma junta recebe uma trajetória pronta: o modelo 3D se move apenas com o vetor $\mathbf{q}$ que sai do segundo integrador da dinâmica direta. Como aplicação extra, o robô transporta uma esfera de um berço para outro usando a mesma cadeia de cinemática e dinâmica.
+O modelo do Simulink é montado por código, a partir do CAD do robô. A interface envia ao Simulink apenas uma estrutura de parâmetros constantes, $P$: geometria de Denavit--Hartenberg, massas, centros de massa, matrizes de pseudoinércia, limites das juntas, ganhos e descrição da tarefa. Nenhuma junta recebe uma trajetória pronta: o modelo 3D se move apenas com o vetor $\mathbf{q}$ que sai do segundo integrador da dinâmica direta. Como opção adicional, a ponta também percorre uma reta sobre o plano inclinado. Como aplicação extra, o robô transporta uma esfera de um berço para outro usando a mesma cadeia de cinemática e dinâmica.
 
 \section{Desenvolvimento}
 
@@ -263,13 +263,14 @@ Pela regra da cadeia, as grandezas cartesianas planejadas são
 
 \noindent com $[\mathbf{w}]_\times=R'(s)\,R(s)^T$. As derivadas em relação a $s$ são calculadas por diferenças centrais da função geométrica, que é exata.
 
-\textbf{Superfícies de teste.} Em cada superfície, a ponta percorre uma volta fechada em 6~s, depois de 0,5~s parada e seguida de 1~s parada:
+\textbf{Superfícies de teste.} Nas três superfícies, a ponta percorre uma volta fechada em 6~s, depois de 0,5~s parada e seguida de 1~s parada. Na reta, os tempos são os mesmos, mas a ponta vai de uma extremidade do segmento à outra:
 
 \begin{enumerate}
 \item \textbf{Plano inclinado:} normal $\mathbf{n}=R_y(-20^\circ)R_x(10^\circ)\,\hat{\mathbf{z}}$; volta de raio 40~mm centrada em $(140;\,0;\,60)$~mm.
 \item \textbf{Elipsoide:} semieixos $(80;\,60;\,50)$~mm; volta na latitude de $25^\circ$ a partir do polo superior; normal
 $\mathbf{n}\propto\left(\frac{x-x_c}{a^2},\frac{y-y_c}{b^2},\frac{z-z_c}{c^2}\right)$.
 \item \textbf{Superfície qualquer:} $z=z_0+A\sin\!\big(k(x-x_c)\big)\cos\!\big(k(y-y_c)\big)$, com $A=10$~mm e $k=2\pi/120$~mm$^{-1}$; normal $\mathbf{n}\propto(-f_x,-f_y,1)$; volta de raio 40~mm.
+\item \textbf{Reta no plano inclinado:} no mesmo plano da tarefa 1, segmento de 100~mm centrado em $\mathbf{c}=(140;\,0;\,60)$~mm, $\mathbf{p}(s)=\mathbf{c}+(2s-1)\,L_r\,\mathbf{d}$, com $L_r=50$~mm e $\mathbf{d}=\cos60^\circ\,\mathbf{e}_1+\sin60^\circ\,\mathbf{e}_2$, em que $\mathbf{e}_1$ e $\mathbf{e}_2$ são as direções do plano. Como a tangente e a normal são constantes, a orientação da ferramenta não muda e $\boldsymbol{\Omega}=\boldsymbol{\alpha}=\mathbf{0}$.
 \end{enumerate}
 
 \textbf{Referencial da ferramenta.} Para que a ferramenta não ataque a superfície de lado, a orientação ${}^{0}R_{T}=[\mathbf{x}_T\ \mathbf{y}_T\ \mathbf{z}_T]$ é montada com três vetores ortogonais ligados à trajetória:
@@ -500,7 +501,7 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 \subsection{Interface e arquivos}
 
-A execução é feita pela central \texttt{app\_meca500.m}, com tema escuro e tamanho ajustado à resolução do monitor. Nela se escolhe a movimentação (plano, elipsoide, superfície qualquer ou transporte da esfera) e os parâmetros do controlador. Os botões, na ordem de uso, são: ver o espaço de trabalho, montar o Simulink, simular e gerar os gráficos. Há também botões para salvar e abrir um modelo pronto, ver os gráficos em uma única janela, verificar os cálculos, conferir a mesma cadeia sem o Simulink e diagnosticar a instalação. A Tabela~\ref{tab:arquivos} resume a função de cada arquivo.
+A execução é feita pela central \texttt{app\_meca500.m}, com tema escuro e tamanho ajustado à resolução do monitor. Nela se escolhe a movimentação (plano, elipsoide, superfície qualquer, transporte da esfera ou reta no plano) e os parâmetros do controlador. Os botões, na ordem de uso, são: ver o espaço de trabalho, montar o Simulink, simular e gerar os gráficos. Há também botões para salvar e abrir um modelo pronto, ver os gráficos em uma única janela, verificar os cálculos, conferir a mesma cadeia sem o Simulink e diagnosticar a instalação. A Tabela~\ref{tab:arquivos} resume a função de cada arquivo.
 
 \begin{table}[H]
 \centering
@@ -532,7 +533,7 @@ Arquivo & Função \\
 
 \section{Resultados}
 
-Esta seção reúne os resultados das quatro tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório estão comentadas no código e serão incluídas depois.
+Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório estão comentadas no código e serão incluídas depois.
 
 Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital.
 
@@ -553,6 +554,7 @@ Tarefa & \begin{tabular}[c]{@{}c@{}}Erro inicial\\ da ponta (mm)\end{tabular} & 
 2 -- elipsoide & $7{,}63$ & $1{,}28\times10^{-7}$ & $3{,}33\times10^{-9}$ & $8{,}23\times10^{-8}$ \\
 3 -- superfície qualquer & $7{,}80$ & $4{,}01\times10^{-7}$ & $4{,}60\times10^{-9}$ & $7{,}51\times10^{-7}$ \\
 4 -- transporte da esfera & $7{,}54$ & $2{,}02\times10^{-8}$ & $2{,}97\times10^{-9}$ & $3{,}40\times10^{-7}$ \\
+5 -- reta no plano & $7{,}64$ & $6{,}17\times10^{-8}$ & $3{,}55\times10^{-9}$ & $2{,}59\times10^{-8}$ \\
 \hline
 \end{tabular}
 \end{table}
@@ -583,22 +585,25 @@ Tarefa & Grandeza & J1 & J2 & J3 & J4 & J5 & J6 \\
 4 & $|\tau_c|$ & $0{,}125$ & $1{,}71$ & $0{,}912$ & $0{,}0176$ & $0{,}01$ & $0{,}00006$ \\
  & $|\dot q|$ & $85$ & $33$ & $60$ & $0$ & $44$ & $0$ \\
 \hline
+5 & $|\tau_c|$ & $0{,}0674$ & $0{,}596$ & $0{,}916$ & $0{,}0528$ & $0{,}0577$ & $0{,}0035$ \\
+ & $|\dot q|$ & $18$ & $9$ & $9$ & $6$ & $2$ & $20$ \\
+\hline
 \multicolumn{2}{l}{Limite de $|\dot q|$} & $150$ & $150$ & $180$ & $300$ & $300$ & $500$ \\
 \hline
 \end{tabular}
 \end{table}
 
-A junta 6 é a mais rápida nas superfícies (até $346^\circ$/s). Isso acontece porque $\mathbf{x}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno de $\mathbf{z}_T$ a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada.
+A junta 6 é a mais rápida nas superfícies (até $346^\circ$/s). Isso acontece porque $\mathbf{x}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno de $\mathbf{z}_T$ a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada. Na reta, a orientação da ferramenta é constante, e a junta 6 gira só para compensar a rotação da base, que acompanha a ponta ao longo da reta (cerca de $20^\circ$/s nas duas).
 
 \subsection{Preponderância dos termos da dinâmica}
 
-As Tabelas~\ref{tab:rms1}, \ref{tab:rms2}, \ref{tab:rms3} e \ref{tab:rms4}, junto com os gráficos de preponderância, levam às mesmas conclusões em todas as tarefas:
+As Tabelas~\ref{tab:rms1}, \ref{tab:rms2}, \ref{tab:rms3}, \ref{tab:rms4} e \ref{tab:rms5}, junto com os gráficos de preponderância, levam às mesmas conclusões em todas as tarefas:
 
 \begin{itemize}
-\item \textbf{Gravidade:} é, de longe, o maior termo nas juntas 2 e 3, cujos eixos são horizontais e sustentam o peso do braço e do punho. Os valores RMS ficam entre 0,7 e 2,1~N$\cdot$m, contra centésimos dos outros termos. Na junta 1, $G_1=0$, porque o eixo é vertical e girar a base não muda a energia potencial. Na junta 6, $G_6\approx0$, porque o centro de massa do elo 6 e da ferramenta fica sobre o próprio eixo.
+\item \textbf{Gravidade:} é, de longe, o maior termo nas juntas 2 e 3, cujos eixos são horizontais e sustentam o peso do braço e do punho. Os valores RMS ficam entre 0,4 e 2,1~N$\cdot$m, contra centésimos dos outros termos. Na junta 1, $G_1=0$, porque o eixo é vertical e girar a base não muda a energia potencial. Na junta 6, $G_6\approx0$, porque o centro de massa do elo 6 e da ferramenta fica sobre o próprio eixo.
 \item \textbf{Inercial:} é o maior termo da junta 1, que não sofre gravidade. Nas outras juntas, fica uma ou duas ordens de grandeza abaixo da gravidade, porque as acelerações das tarefas são moderadas.
 \item \textbf{Centrífugo e Coriolis:} dependem do quadrado das velocidades e são os menores termos, com valores RMS de no máximo alguns centésimos de N$\cdot$m. Só ganhariam importância com movimentos muito mais rápidos.
-\item \textbf{Atrito viscoso:} como $\mathbf{D}=B\dot{\mathbf{q}}$, cresce com a velocidade. Por isso, nas superfícies, domina a junta 6, que gira rápido e tem inércia e gravidade quase nulas.
+\item \textbf{Atrito viscoso:} como $\mathbf{D}=B\dot{\mathbf{q}}$, cresce com a velocidade. Por isso, nas voltas sobre as superfícies, domina a junta 6, que gira rápido e tem inércia e gravidade quase nulas.
 \end{itemize}
 
 Assim, o torque nas juntas do ombro e do cotovelo é praticamente o necessário para segurar o braço contra a gravidade, enquanto no punho os termos são todos pequenos e o atrito e a inércia refletida dos motores passam a ter peso relativo.
@@ -696,13 +701,44 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 \end{tabular}
 \end{table}
 
+\subsection{Tarefa 5: reta no plano inclinado}
+
+A ponta percorre a reta de 100~mm sobre o plano com a orientação fixa, e o caminho obtido coincide com o desejado. O erro inicial de 7{,}64~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $6{,}17\times10^{-8}$~rad, e o da ponta, de $3{,}55\times10^{-9}$~m. Como a velocidade máxima da ponta é baixa (31~mm/s) e a orientação não muda, os termos inercial, centrífugo e de Coriolis ficam ainda menores que nas voltas, e a gravidade responde por quase todo o torque (Tabela~\ref{tab:rms5}).
+
+% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa5/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 5.} \label{fig:t5_caminho}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 5.} \label{fig:t5_q}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/04_erro_q.png} \caption{Erros de posição angular --- tarefa 5.} \label{fig:t5_erro_q}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 5.} \label{fig:t5_torque}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 5.} \label{fig:t5_termos_dinamica}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa5/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 5.} \label{fig:t5_preponderancia}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 5.} \label{fig:t5_ponta_xyz_rpy}\end{figure}
+% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 5.} \label{fig:t5_erro_ponta}\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Valor RMS de cada termo da equação de movimento, para $t\geq1{,}5$~s (N$\cdot$m) --- tarefa 5 (reta no plano).}
+\label{tab:rms5}
+\begin{tabular}{cccccc}
+\hline
+Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\mathbf{H}_2$ & Atrito $\mathbf{D}$ & Gravitacional $\mathbf{G}$ \\
+\hline
+1 & $0{,}0015$ & $<10^{-4}$ & $0{,}0001$ & $0{,}0019$ & $<10^{-4}$ \\
+2 & $0{,}0015$ & $0{,}0003$ & $0{,}0002$ & $0{,}0004$ & $0{,}4280$ \\
+3 & $0{,}0004$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0008$ & $0{,}8771$ \\
+4 & $0{,}0001$ & $<10^{-4}$ & $0{,}0001$ & $0{,}0006$ & $0{,}0323$ \\
+5 & $0{,}0001$ & $0{,}0001$ & $<10^{-4}$ & $0{,}0002$ & $0{,}0472$ \\
+6 & $0{,}0001$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0021$ & $<10^{-4}$ \\
+\hline
+\end{tabular}
+\end{table}
+
 \section{Conclusão}
 
-Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
+Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
 
 A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, pelos jacobianos dos centros de massa. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
 
-Nas quatro tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 3~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
+Nas cinco tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 3~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
 
 Os resultados foram obtidos com o modelo do controlador igual ao da planta, o que explica erros tão pequenos. Em um robô real, massas, inércias e atritos são conhecidos só de forma aproximada. A interface permite aplicar uma incerteza percentual a esses parâmetros, e, nesse caso, o erro deixa de ser nulo e passa a depender dos ganhos. Como continuação, sugerem-se a identificação experimental dos parâmetros dinâmicos, a inclusão do atrito de Coulomb e da saturação dos motores, e o estudo de controladores robustos ou adaptativos.
 

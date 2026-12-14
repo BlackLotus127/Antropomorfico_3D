@@ -123,7 +123,7 @@ legend({'J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'limite', sprintf('minimo: %.1f grau
     'Location', 'eastoutside', 'FontSize', 8);
 title('(d) Margem de cada junta aos seus limites');
 
-nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', 'ciclo A -> B'};
+nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', 'ciclo A -> B', 'reta no plano'};
 if alcancou && mMin > 0
     situacao = 'toda a trajetoria e alcancavel';
 else
@@ -182,7 +182,7 @@ ztopo = C.mesaCentroW(3) + C.mesaDim(3)/2;
 surf(R(1,1)*XW + R(1,2)*YW + o(1), R(2,1)*XW + R(2,2)*YW + o(2), ztopo + 0*XW, ...
     'FaceAlpha', 0.25, 'EdgeColor', 'none', 'FaceColor', [0.6 0.6 0.65]);
 switch S.tipo
-    case 1
+    case {1, 5}
         Rn = [cos(S.plano.inclinacao) 0 sin(S.plano.inclinacao); 0 1 0; ...
              -sin(S.plano.inclinacao) 0 cos(S.plano.inclinacao)] * ...
             [1 0 0; 0 cos(S.plano.rolagem) -sin(S.plano.rolagem); 0 sin(S.plano.rolagem) cos(S.plano.rolagem)];

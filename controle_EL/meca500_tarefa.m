@@ -128,6 +128,11 @@ switch S.tipo
         Rn = rot_y(S.plano.inclinacao)*rot_x(S.plano.rolagem);
         e1 = Rn(:,1); e2 = Rn(:,2); n = Rn(:,3);
         p = c + r*(cos(phi)*e1 + sin(phi)*e2);
+    case 5   % reta no plano inclinado: de c - Lr*d ate c + Lr*d
+        Rn = rot_y(S.plano.inclinacao)*rot_x(S.plano.rolagem);
+        n = Rn(:,3);
+        d = cos(S.reta.direcao)*Rn(:,1) + sin(S.reta.direcao)*Rn(:,2);
+        p = c + (2*s - 1)*S.reta.meioComprimento*d;
     case 2   % elipsoide (centro c, semi-eixos a), volta na latitude
         a = S.elipsoide.semieixos; th = S.elipsoide.latitude;
         p = c + [a(1)*sin(th)*cos(phi); a(2)*sin(th)*sin(phi); a(3)*cos(th)];

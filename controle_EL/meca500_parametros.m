@@ -2,7 +2,7 @@ function P = meca500_parametros(superficie, usarFerramenta, opcoes)
 % MECA500_PARAMETROS  Parametros CONSTANTES do Meca500 usados no Simulink.
 %
 %   P = meca500_parametros()          % trajetoria no plano inclinado
-%   P = meca500_parametros(2)         % 1 plano, 2 elipsoide, 3 superficie qualquer, 4 ciclo A->B
+%   P = meca500_parametros(2)         % 1 plano, 2 elipsoide, 3 superficie qualquer, 4 ciclo A->B, 5 reta no plano
 %   P = meca500_parametros(1, 1, struct('ts', 0.8, 'criterio', 0.05))
 %       opcoes (todas opcionais): ts [s], criterio (0.02 ou 0.05), zeta,
 %       incerteza (0.1 = modelo do controlador 10% mais pesado)

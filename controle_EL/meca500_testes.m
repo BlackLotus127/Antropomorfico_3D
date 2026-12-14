@@ -67,8 +67,8 @@ fprintf('Pseudoinercia x Jacobianos do CM: M    erro max = %.2e\n', max(max(abs(
 fprintf('Pseudoinercia x Jacobianos do CM: G    erro max = %.2e\n', max(abs(G - Gj)));
 
 %% 4) Tarefas nas tres superficies: alcance, limites e derivadas
-nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer'};
-for tipo = 1:3
+nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', '', 'reta no plano'};
+for tipo = [1 2 3 5]
     Pt = meca500_parametros(tipo);
     S = Pt.tarefa; tt = linspace(0, S.tInicio + S.duracao + S.tFinal, 400);
     qref = Pt.qref0; okTodos = true; eV = 0; eW = 0; qmn = inf(6,1); qmx = -inf(6,1);

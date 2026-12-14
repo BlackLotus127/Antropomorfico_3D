@@ -11,6 +11,7 @@ function arquivos = meca500_cena_stl(P, pasta)
 %   tarefa 1: placa do plano inclinado (2 mm de espessura, abaixo da face)
 %   tarefa 2: elipsoide inteiro
 %   tarefa 3: placa ondulada z = f(x, y)
+%   tarefa 5: a mesma placa do plano inclinado (com a reta)
 %   tarefa 4: sem superficie (a cena e a mesa com os bercos)
 %   todas   : tubo de 1,5 mm de raio ao longo do caminho da ponta
 if nargin < 2
@@ -28,7 +29,7 @@ for k = 1:nP
     T = meca500_tarefa(tt(k), P);
     cam(:,k) = T(1:3,4);  R(:,:,k) = T(1:3,1:3);
 end
-fechado = S.tipo ~= 4;
+fechado = ~any(S.tipo == [4 5]);   % 4 e 5 sao abertas (comeco ~= fim)
 if fechado, cam = cam(:, 1:end-1); R = R(:,:,1:end-1); end   % ultimo = primeiro
 % tira pontos repetidos (paradas do ciclo da tarefa 4)
 manter = [true, sqrt(sum(diff(cam, 1, 2).^2, 1)) > 1e-4];
@@ -39,7 +40,7 @@ gravar_stl(arquivos.trajetoria, para_mundo(V, P), F);
 
 %% Superficie
 switch S.tipo
-    case 1
+    case {1, 5}
         Rn = rot_y(S.plano.inclinacao)*rot_x(S.plano.rolagem);
         L = 2.2*S.raio;  u = linspace(-L, L, 2);
         [U, W] = ndgrid(u, u);

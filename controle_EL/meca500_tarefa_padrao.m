@@ -6,6 +6,7 @@ function S = meca500_tarefa_padrao(tipo)
 %   tipo = 2 : elipsoide
 %   tipo = 3 : superficie qualquer  z = z0 + Amp*sin(2*pi*(x-xc)/L)*cos(2*pi*(y-yc)/L)
 %   tipo = 4 : ciclo de pega e solta: leva a bolinha do berco A ao berco B
+%   tipo = 5 : reta no plano inclinado (mesmo plano da tarefa 1)
 %
 % Posicoes escolhidas com meca500_workspace: toda a volta alcancavel com
 % folga minima de ~20 graus em relacao aos limites articulares.
@@ -22,6 +23,12 @@ S.centro   = [0.140; 0.000; 0.060];   % [m] centro da volta
 % e de "rolagem" em torno de x_0.
 S.plano.inclinacao = deg2rad(-20);
 S.plano.rolagem    = deg2rad(10);
+
+% Reta no plano (tarefa 5): segmento centrado em S.centro, com meio
+% comprimento "meioComprimento", na direcao do plano que faz o angulo
+% "direcao" com o eixo e1 do plano (e1 = linha de maior declive).
+S.reta.meioComprimento = 0.050;
+S.reta.direcao         = deg2rad(60);
 
 % Elipsoide: centro abaixo da volta, semi-eixos, e latitude da volta
 % (angulo a partir do polo superior).
@@ -68,10 +75,12 @@ switch tipo
         S.centro = [0.140; 0.000; 0.020 - S.elipsoide.semieixos(3)];  % centro do elipsoide
     case 3
         S.centro = [0.140; 0.000; 0.000];  % centro da projecao; z0 = S.centro(3)
+    case 5
+        % mesmo plano e mesmo centro da tarefa 1
     case 4
         S.duracao = sum(C.duracoes);
         S.centro  = casa;
     otherwise
-        error('Tarefa desconhecida: use 1, 2, 3 (superficies) ou 4 (ciclo A -> B).');
+        error('Tarefa desconhecida: use 1, 2, 3 (superficies), 4 (ciclo A -> B) ou 5 (reta no plano).');
 end
 end

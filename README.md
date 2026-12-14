@@ -17,7 +17,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_ci.m` | Cinemática inversa analítica (`A cosθ + B senθ = C` + punho esférico) |
 | `controle_EL/meca500_jacobiano.m` | Jacobiano geométrico J e sua derivada J̇ |
 | `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
-| `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado, elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
+| `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado (volta ou reta), elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
 | `controle_EL/meca500_workspace_janela.m` | Janela interativa do espaço de trabalho (casca 3D e corte/projeção por plano XY, XZ ou YZ), no estilo do app de cinemática |
 | `controle_EL/meca500_cena_stl.m` | Gera a superfície de teste e o caminho desejado (STL em `controle_EL/cena`) que aparecem no 3D do Simulink |
@@ -37,7 +37,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 
 Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `app_meca500` na Command Window). A janela tem tudo em botões:
 
-1. **Escolha a movimentação:** plano inclinado, elipsoide, superfície qualquer ou levar a bolinha do berço A ao B. Ali também ficam os ganhos: tempo de acomodação, critério de 2% ou 5%, ζ e incerteza do modelo. Kp e Kd aparecem na hora.
+1. **Escolha a movimentação:** plano inclinado, elipsoide, superfície qualquer, levar a bolinha do berço A ao B ou reta no plano inclinado. Ali também ficam os ganhos: tempo de acomodação, critério de 2% ou 5%, ζ e incerteza do modelo. Kp e Kd aparecem na hora.
 2. **Execute na ordem:**
    1. **Ver espaço de trabalho**
    2. **Montar o Simulink**
@@ -91,7 +91,7 @@ Requisitos: Simulink, Simscape e Simscape Multibody.
 ```matlab
 meca500_testes                     % confere as contas (deve imprimir erros ~1e-10)
 meca500_workspace(1)               % espaço de trabalho ANTES da trajetória
-meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer, 4 = ciclo A -> B
+meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer, 4 = ciclo A -> B, 5 = reta no plano
 out = sim('Meca500_EL_controle');  % ou o botão Run do Simulink
 meca500_graficos(out)              % figuras em controle_EL/figuras (abre as janelas)
 ```
