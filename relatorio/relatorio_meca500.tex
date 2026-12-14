@@ -86,6 +86,14 @@ O modelo do Simulink é montado por código, a partir do CAD do robô. A interfa
 
 \section{Desenvolvimento}
 
+\subsection{O manipulador antropomórfico}
+
+Um manipulador é chamado de antropomórfico quando a sua estrutura de posicionamento imita o braço humano. No Meca500, a junta 1 tem eixo vertical e gira todo o braço em torno da base, como a cintura. As juntas 2 e 3 têm eixos horizontais e paralelos entre si: a junta 2 faz o papel do ombro, e a junta 3, o do cotovelo. Essas três primeiras juntas formam o \textit{braço} (RRR) e definem principalmente a posição do centro do punho. As juntas 4, 5 e 6 formam o \textit{punho}, cujos eixos se cruzam em um único ponto (punho esférico), e definem principalmente a orientação da ferramenta.
+
+Essa divisão em braço e punho é o que torna o modelo tratável. Ela permite resolver a cinemática inversa de forma fechada, separando posição e orientação, e faz o Jacobiano ter uma estrutura em blocos, o que leva a uma expressão simples para as singularidades. Em comparação com robôs cartesianos ou SCARA, o antropomórfico tem espaço de trabalho maior para o mesmo tamanho e mais destreza para orientar a ferramenta. Em troca, as equações cinemáticas e dinâmicas são fortemente não lineares e acopladas: o torque necessário em uma junta depende da posição e do movimento das outras.
+
+Duas características geométricas do Meca500 aparecem em todas as contas. A primeira é que não há deslocamento lateral do ombro ($d_2=d_3=0$), então o centro do punho fica sempre no plano vertical que contém o eixo da junta 1. A segunda é o pequeno deslocamento $a_3=38$~mm no cotovelo: o antebraço não sai alinhado com o eixo da junta 3, e sim deslocado dele. Por isso, a equação de $q_3$ tem um termo em seno e outro em cosseno, e a posição de braço esticado não corresponde a $q_3=0$.
+
 \subsection{Cinemática direta}
 
 Foi usada a convenção de Denavit--Hartenberg padrão. A matriz que leva do referencial $\{i-1\}$ ao $\{i\}$ é
@@ -208,6 +216,8 @@ q_6&=\operatorname{atan2}\!\left(-\frac{r_{32}}{\sin q_5},\frac{r_{31}}{\sin q_5
 
 Quando $\sin q_5\approx0$ (singularidade do punho), só a soma $q_4+q_6=\operatorname{atan2}(r_{21},r_{11})$ é definida; nesse caso mantém-se o $q_4$ anterior. Para que a trajetória das juntas seja contínua, $q_1$, $q_4$ e $q_6$ são levados ao valor $q+2k\pi$ mais próximo da solução do instante anterior. Ao final, a solução é comparada com os limites da Tabela~\ref{tab:limites}. Em 300 poses aleatórias, aplicar a cinemática direta à solução inversa reconstruiu a pose com erro máximo de $3{,}5\times10^{-15}$.
 
+\textbf{Múltiplas soluções.} Para uma mesma pose da ferramenta, o braço antropomórfico admite em geral até oito configurações. São três escolhas binárias: o ombro para a frente ou para trás ($q_1$ ou $q_1+\pi$), o cotovelo acima ou abaixo (o sinal $\pm$ de $q_3$) e o punho em uma das duas posições equivalentes ($q_5$ ou $-q_5$, com $q_4+\pi$ e $q_6+\pi$). Os limites articulares eliminam parte delas. A implementação usa sempre o mesmo ramo: ombro para a frente, cotovelo acima (o ramo que contém a pose zero) e $q_5>0$. Isso mantém o braço afastado da mesa e evita que a solução salte de um ramo para outro no meio da trajetória, o que causaria um movimento brusco das juntas mesmo com a ponta andando devagar.
+
 \subsection{Cinemática diferencial}
 
 Para juntas rotativas, a coluna $i$ do Jacobiano geométrico da ponta é
@@ -233,6 +243,48 @@ Com isso, as velocidades e acelerações desejadas das juntas saem das grandezas
 \end{equation}
 
 $J$ e $\dot J$ foram conferidos com derivadas numéricas da cinemática direta, com erros de $5{,}6\times10^{-11}$ e $3{,}2\times10^{-11}$, respectivamente.
+
+\subsection{Singularidades}
+
+As equações anteriores exigem que $J$ seja inversível. Nas configurações em que $\det J=0$, o robô perde a capacidade de mover a ponta em alguma direção, e velocidades finitas da ponta pedem velocidades infinitas das juntas. O determinante não depende do ponto de referência do Jacobiano. Por isso, ele pode ser calculado com o Jacobiano tomado no centro do punho. Nesse ponto, as juntas 4, 5 e 6 não produzem velocidade linear, e o Jacobiano fica triangular em blocos:
+
+\begin{equation}
+J_c=\begin{bmatrix}J_{11}&\mathbf{0}\\ J_{21}&J_{22}\end{bmatrix},\qquad
+\det J=\det J_{11}\,\det J_{22}.
+\end{equation}
+
+Desenvolvendo os dois blocos para a geometria do Meca500, obtém-se
+
+\begin{equation}
+\det J=-\,a_2\;r\;\big(d_4\cos q_3+a_3\sin q_3\big)\;\sin q_5 ,
+\end{equation}
+
+\noindent em que $r$ é a distância do centro do punho ao eixo da junta 1. A expressão foi conferida numericamente em poses aleatórias, com razão igual a $-1$ entre o valor calculado e o previsto. Cada fator corresponde a um tipo de singularidade:
+
+\begin{itemize}
+\item \textbf{Ombro} ($r=0$): o centro do punho está sobre o eixo da junta 1. Girar a base não move esse ponto, e $q_1$ fica indefinido.
+\item \textbf{Cotovelo} ($d_4\cos q_3+a_3\sin q_3=0$): o antebraço fica alinhado com o braço, que está totalmente esticado (fronteira externa do espaço de trabalho) ou dobrado sobre si mesmo. Dentro dos limites, isso ocorre em $q_3=\operatorname{atan2}(-d_4,a_3)=-72{,}4^\circ$. Por causa do deslocamento $a_3$, não é em $q_3=0$. A outra raiz, $107{,}6^\circ$, fica fora dos limites. Na cinemática inversa, essa é a situação em que $|C|=\sqrt{A^2+B^2}$ e as duas soluções do cotovelo se juntam.
+\item \textbf{Punho} ($\sin q_5=0$): os eixos das juntas 4 e 6 ficam alinhados, e só a soma $q_4+q_6$ é definida.
+\end{itemize}
+
+As trajetórias foram posicionadas de modo a ficarem longe das três situações. A Tabela~\ref{tab:sing} mostra, para a trajetória desejada de cada tarefa, a menor distância do centro do punho ao eixo da junta 1, a menor distância angular de $q_3$ até a singularidade do cotovelo e o menor $|q_5|$. Em todas as tarefas, as margens são grandes, e por isso as velocidades das juntas ficam limitadas.
+
+\begin{table}[H]
+\centering
+\caption{Distância às singularidades ao longo da trajetória desejada.}
+\label{tab:sing}
+\begin{tabular}{lccc}
+\hline
+Tarefa & $\min r$ (mm) & $\min|q_3+72{,}4^\circ|$ & $\min|q_5|$ \\
+\hline
+1 -- plano inclinado & 55 & $74{,}0^\circ$ & $62{,}8^\circ$ \\
+2 -- elipsoide & 64 & $43{,}7^\circ$ & $51{,}5^\circ$ \\
+3 -- superfície qualquer & 91 & $78{,}9^\circ$ & $50{,}4^\circ$ \\
+4 -- transporte da esfera & 100 & $52{,}1^\circ$ & $42{,}3^\circ$ \\
+5 -- reta no plano & 92 & $80{,}5^\circ$ & $64{,}5^\circ$ \\
+\hline
+\end{tabular}
+\end{table}
 
 \subsection{Espaço de trabalho}
 
@@ -396,6 +448,26 @@ A mesma equação é usada de dois modos:
 \item \textbf{Dinâmica inversa} (controlador e torque calculado): dados $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$, obtém-se $\boldsymbol{\tau}$;
 \item \textbf{Dinâmica direta} (planta): $\ddot{\mathbf{q}}=M^{-1}\left(\boldsymbol{\tau}-\mathbf{H}_1-\mathbf{H}_2-\mathbf{D}-\mathbf{G}+\mathbf{Q}_{ext}\right)$, integrada duas vezes para obter $\dot{\mathbf{q}}$ e $\mathbf{q}$.
 \end{itemize}
+
+\subsubsection{Estrutura da dinâmica no braço antropomórfico}
+
+A forma da equação de movimento é geral, mas o valor de cada termo reflete a geometria antropomórfica. Para entender essa estrutura, $M(\mathbf{q})$ e $\mathbf{G}(\mathbf{q})$ foram avaliados em 2\,000 configurações aleatórias dentro dos limites das juntas:
+
+\begin{itemize}
+\item \textbf{Junta 1 (base).} $M_{11}$ varia de 0,0074 a 0,0813~kg\,m$^2$, ou seja, cerca de 11 vezes. Isso acontece porque a inércia em torno do eixo vertical cresce com o quadrado da distância das massas a esse eixo: com o braço esticado na horizontal, ela é máxima; com o braço recolhido junto ao eixo, é mínima. O controlador precisa compensar essa variação, e o torque computado faz isso naturalmente, porque usa $M(\mathbf{q})$ atualizado a cada instante. Além disso, $G_1=0$ em qualquer pose, porque o eixo 1 é vertical.
+\item \textbf{Juntas 2 e 3 (ombro e cotovelo).} $M_{22}$ varia de 0,029 a 0,081~kg\,m$^2$, e $M_{33}$, de 0,013 a 0,020~kg\,m$^2$. O acoplamento $M_{23}$ chega a 0,030~kg\,m$^2$, maior que o próprio $M_{33}$. Ou seja, acelerar o cotovelo exige torque no ombro, e vice-versa, porque os dois eixos são paralelos e movem o mesmo antebraço. Já os acoplamentos entre a base e o plano do braço, $M_{12}$ e $M_{13}$, ficam abaixo de 0,0044~kg\,m$^2$. Eles vêm só dos produtos de inércia, já que o braço se move em um plano que contém o eixo 1. A gravidade estática é máxima com o braço esticado na horizontal: $|G_2|$ chega a 3,57~N$\cdot$m e $|G_3|$, a 1,03~N$\cdot$m. Por isso, a junta 2 é a mais carregada do robô.
+\item \textbf{Punho (juntas 4 a 6).} Os elos do punho são leves e próximos dos eixos, então a diagonal da matriz de massa é quase só a inércia refletida dos atuadores: $M_{55}\approx0{,}0024$ e $M_{66}\approx0{,}0010$~kg\,m$^2$, praticamente constantes. A gravidade no punho fica abaixo de 0,17~N$\cdot$m.
+\end{itemize}
+
+Além disso, o modelo obtido tem as propriedades gerais da dinâmica de manipuladores, que servem também de verificação:
+
+\begin{itemize}
+\item $M(\mathbf{q})$ é simétrica e definida positiva. Nas poses testadas, os autovalores ficaram entre $1{,}0\times10^{-3}$ e 0,094~kg\,m$^2$. Por isso, a dinâmica direta $\ddot{\mathbf{q}}=M^{-1}(\cdots)$ está sempre bem definida.
+\item Como $\mathbf{H}_1+\mathbf{H}_2$ coincide com o termo obtido pelos símbolos de Christoffel (Tabela~\ref{tab:validacao}), escrevendo $\mathbf{H}_1+\mathbf{H}_2=C(\mathbf{q},\dot{\mathbf{q}})\,\dot{\mathbf{q}}$, a matriz $\dot M-2C$ é antissimétrica. Isso expressa a conservação de energia: os termos centrífugo e de Coriolis não realizam trabalho, o que foi confirmado no teste de movimento livre sem atrito.
+\item A equação é linear nos parâmetros de massa (massas, primeiros e segundos momentos), embora seja não linear em $\mathbf{q}$ e $\dot{\mathbf{q}}$. É essa propriedade que permite aplicar a incerteza percentual nas massas e inércias do controlador e que, em trabalhos futuros, permitiria identificar esses parâmetros por mínimos quadrados.
+\end{itemize}
+
+O custo computacional da formulação com pseudoinércia cresce rapidamente com o número de juntas, por causa das somas triplas em $D_{ijk}$. Para seis juntas, porém, ele é pequeno o bastante para avaliar o modelo dentro do laço de simulação. A vantagem é que cada termo sai separado e com significado físico claro, que é justamente o que se quer analisar neste trabalho.
 
 \subsubsection{Validação da dinâmica}
 
@@ -739,6 +811,8 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
 
 A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, pelos jacobianos dos centros de massa. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
+
+A estrutura antropomórfica, com o braço separado do punho esférico, foi o que permitiu a cinemática inversa fechada e a expressão $\det J=-a_2\,r\,(d_4\cos q_3+a_3\sin q_3)\sin q_5$ para as singularidades do ombro, do cotovelo e do punho. Com ela, as trajetórias foram posicionadas longe dessas configurações. Na dinâmica, a mesma estrutura explica por que a inércia da base varia cerca de 11 vezes com a extensão do braço, por que o ombro e o cotovelo são fortemente acoplados e por que o punho é dominado pela inércia dos motores.
 
 Nas cinco tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 2,5~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
 
