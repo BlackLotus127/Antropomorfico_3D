@@ -15,10 +15,22 @@ nomes = {'Link 0 (Base).stp', 'Link 1.stp', 'Link 2.stp', 'Link 3.stp', ...
 arquivos = [fullfile(pastaCAD, nomes), {fullfile(raiz, 'ferramenta_vacuo_meca500.step')}];
 linhas = {sprintf('Pasta do projeto: %s', raiz)};
 ok = true;
+reserva = fullfile(tempdir, 'meca500_cad');   % copia fora do MATLAB Drive
 for k = 1:numel(arquivos)
     [estado, bom] = conferir(arquivos{k});
-    ok = ok && bom;
     [~, n, e] = fileparts(arquivos{k});
+    if ~bom
+        % O arquivo da pasta do projeto nao pode ser lido (no MATLAB Online,
+        % pasta do Drive com problema). Usa uma copia na pasta temporaria,
+        % recriada a partir do proprio meca500_projeto.m quando necessario.
+        alt = copia_reserva(reserva, [n e], raiz);
+        [estado2, bom] = conferir(alt);
+        if bom
+            arquivos{k} = alt;
+            estado = sprintf('%s -> usando copia temporaria: %s', estado, estado2);
+        end
+    end
+    ok = ok && bom;
     linhas{end+1} = sprintf('  %-28s %s', [n e], estado); %#ok<AGROW>
 end
 if nargin < 1 || isempty(modelo), return, end
@@ -83,4 +95,27 @@ if numel(cab) < 13 || ~strcmp(char(cab(1:13)), 'ISO-10303-21;')
 end
 bom = true;
 estado = sprintf('ok (%.0f kB)', info.bytes/1024);
+end
+
+function alt = copia_reserva(reserva, nome, raiz)
+% Caminho da copia temporaria do arquivo; cria a copia se ainda nao existir.
+alt = fullfile(reserva, nome);
+if isfile(alt), return, end
+if ~exist(reserva, 'dir'), mkdir(reserva); end
+try
+    if strcmpi(nome, 'ferramenta_vacuo_meca500.step')
+        copyfile(fullfile(raiz, nome), alt, 'f');   % so ha a copia do projeto
+    else
+        % Os STEP dos elos ficam guardados (ZIP em base64) no meca500_projeto.m
+        fonte = fileread(fullfile(raiz, 'meca500_projeto.m'));
+        partes = regexp(fonte, '(?m)^%CAD64 ([A-Za-z0-9+/=]+)', 'tokens');
+        partes = [partes{:}];
+        bytes = matlab.net.base64decode([partes{:}]);
+        zipTemp = [tempname '.zip'];
+        f = fopen(zipTemp, 'wb'); fwrite(f, bytes, 'uint8'); fclose(f);
+        unzip(zipTemp, reserva);
+        delete(zipTemp);
+    end
+catch
+end
 end
