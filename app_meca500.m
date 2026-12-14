@@ -211,9 +211,9 @@ atualizar_ganhos();
     function executar(acao)
         set(botoes, 'Enable', 'off');
         liberar = onCleanup(@() set(botoes(isvalid(botoes)), 'Enable', 'on'));
-        tarefa = ddTarefa.Value;  o = opcoes();
-        nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', 'ciclo A -> B'};
+        nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', 'ciclo A -> B', 'reta no plano'};
         try
+            tarefa = ddTarefa.Value;  o = opcoes();
             switch acao
                 case 'workspace'
                     escrever(sprintf('> Espaco de trabalho - tarefa %d (%s)...', tarefa, nomes{tarefa}));
@@ -273,8 +273,11 @@ atualizar_ganhos();
                 fprintf(fid, '%s\n', txt);  fclose(fid);
             catch
             end
-            uialert(fig, sprintf(['%s\n\n(texto completo na caixa de registro e em ' ...
-                'controle_EL/ultimo_erro.txt)'], txt), 'Algo deu errado');
+            try
+                uialert(fig, sprintf(['%s\n\n(texto completo na caixa de registro e em ' ...
+                    'controle_EL/ultimo_erro.txt)'], txt), 'Algo deu errado');
+            catch
+            end
         end
         atualizar_pronto();
     end
