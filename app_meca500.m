@@ -294,6 +294,7 @@ atualizar_ganhos();
     end
 
     function montar(tarefa, o)
+        meca500_ambiente();   % tira copias soltas do modelo que o sombreiam
         escrever(sprintf('> Montando o Simulink da tarefa %d (na 1a vez extrai o CAD, demora)...', tarefa));
         escrever(evalc('meca500_montar_simulink(tarefa, o);'));
         atual = struct('nome', 'Meca500_EL_controle', 'tarefa', tarefa, 'o', o);
@@ -376,6 +377,7 @@ atualizar_ganhos();
                 montar(tarefa, o);
             end
         end
+        meca500_ambiente();
         escrever('> Simulando... a janela 3D (Mechanics Explorer) mostra o braco se movendo.');
         simulouOk = false;
         tic;
