@@ -24,6 +24,9 @@
 
 \OnehalfSpacing
 
+% Sem capitulos: numera as secoes como 1, 1.1, ... (e nao 0.1, 0.1.1, ...).
+\counterwithout{section}{chapter}
+
 % Numeração centralizada no rodapé.
 \makepagestyle{meuestilo}
 \makeevenfoot{meuestilo}{}{\thepage}{}
@@ -609,7 +612,7 @@ Arquivo & Função \\
 
 \section{Resultados}
 
-Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório estão comentadas no código e serão incluídas depois.
+Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{controle\_EL/figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório estão comentadas no código e serão incluídas depois.
 
 Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital.
 
