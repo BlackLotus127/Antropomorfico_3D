@@ -66,10 +66,19 @@ if f < 0
     estado = sprintf('%.0f kB, SEM PERMISSAO DE LEITURA', info.bytes/1024);
     return
 end
-cab = fread(f, 13, '*char').';
+cab = fread(f, 64, 'uint8=>uint8').';
 fclose(f);
-if ~strcmp(cab, 'ISO-10303-21;')
-    estado = sprintf('%.0f kB, NAO PARECE UM STEP (arquivo corrompido?)', info.bytes/1024);
+if numel(cab) < 13 || ~strcmp(char(cab(1:13)), 'ISO-10303-21;')
+    % Mostra o que foi lido: ajuda a separar arquivo corrompido de arquivo
+    % que o MATLAB Drive lista mas nao consegue entregar (pasta com problema).
+    if isempty(cab)
+        lido = 'nada foi lido (o MATLAB Drive nao entregou o conteudo)';
+    else
+        txt = char(cab(1:min(16, end)));
+        txt(txt < 32 | txt > 126) = '.';
+        lido = sprintf('inicio lido: "%s"', txt);
+    end
+    estado = sprintf('%.0f kB, NAO PARECE UM STEP (%s)', info.bytes/1024, lido);
     return
 end
 bom = true;
