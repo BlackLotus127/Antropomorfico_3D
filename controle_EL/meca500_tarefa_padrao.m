@@ -36,8 +36,10 @@ S.elipsoide.semieixos = [0.080; 0.060; 0.050];
 S.elipsoide.latitude  = deg2rad(25);
 
 % Superficie qualquer (ondulada).
-S.ondulada.amplitude = 0.010;
-S.ondulada.L         = 0.120;
+% Ondas suaves (inclinacao maxima de ~11 graus): com A = 10 mm e L = 120 mm a
+% normal mudava de lado varias vezes por volta e o braco "balancava".
+S.ondulada.amplitude = 0.006;
+S.ondulada.L         = 0.200;
 
 % Ciclo A -> B (tarefa extra). Mesma cena da primeira versao do projeto:
 % mesa 500x400x20 mm, bercos (aneis r = 20..30 mm, 15 mm de altura) e
@@ -73,8 +75,10 @@ switch tipo
     case 2
         % polo superior do elipsoide alinhado com S.centro; a volta fica na latitude
         S.centro = [0.140; 0.000; 0.020 - S.elipsoide.semieixos(3)];  % centro do elipsoide
+        S.duracao = 9.0;   % volta mais lenta: a ferramenta inclina e gira bastante
     case 3
         S.centro = [0.140; 0.000; 0.000];  % centro da projecao; z0 = S.centro(3)
+        S.duracao = 8.0;
     case 5
         % mesmo plano e mesmo centro da tarefa 1
     case 4

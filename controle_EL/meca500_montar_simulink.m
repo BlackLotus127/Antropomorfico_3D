@@ -489,10 +489,11 @@ set_param(tr, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
     'TranslationCartesianOffset', mat2str(cA.'), 'TranslationCartesianOffsetUnits', 'mm');
 jb = add_block('sm_lib/Joints/Cartesian Joint', [modelo '/Movimento da bolinha (x, y, z)'], ...
     'Position', [x+150 yb x+210 yb+80]);
-for e = {'Px', 'Py', 'Pz'}
-    try, set_param(jb, [e{1} 'MotionActuationMode'], 'InputMotion'); catch, end
-    try, set_param(jb, [e{1} 'ForceActuationMode'], 'ComputedForce'); catch, end
-end
+% Movimento prescrito (vem do sinal) e forca calculada automaticamente nas
+% tres translacoes. O Simscape exige as duas coisas juntas: com movimento
+% por entrada e forca "None", o modelo nem compila. Os nomes/opcoes dos
+% parametros mudam entre versoes, entao sao procurados pela lista do bloco.
+movOk = atuar_por_movimento(jb);
 sb = add_block('sm_lib/Body Elements/Spherical Solid', [modelo '/Bolinha'], ...
     'Position', [x+300 yb x+340 yb+40]);
 try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleVisualProperties'); catch, end
@@ -504,13 +505,16 @@ catch
 end
 pt = get_param(tr, 'PortHandles');  pj = get_param(jb, 'PortHandles');  ps = get_param(sb, 'PortHandles');
 add_line(modelo, w.RConn(1), pt.LConn(1), 'autorouting', 'on');
-add_line(modelo, pt.RConn(1), pj.LConn(1), 'autorouting', 'on');
-add_line(modelo, pj.RConn(1), ps.RConn(1), 'autorouting', 'on');
-if numel(pj.LConn) < 4
-    warning(['Nao consegui colocar a junta da bolinha em "movimento por entrada": ' ...
-        'ela fica parada no berco A no 3D (a dinamica da carga continua valendo).']);
+if ~movOk || numel(pj.LConn) < 4
+    % sem a junta: a bolinha fica presa no berco A (nao cai nem trava a simulacao)
+    delete_block(jb);
+    add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
+    warning(['Nao consegui colocar a junta da bolinha em "movimento por entrada" com forca ' ...
+        'calculada: ela fica parada no berco A no 3D (a dinamica da carga continua valendo).']);
     return
 end
+add_line(modelo, pt.RConn(1), pj.LConn(1), 'autorouting', 'on');
+add_line(modelo, pj.RConn(1), ps.RConn(1), 'autorouting', 'on');
 % [dBola] (m) -> Demux -> conversores (mesmo tipo das juntas do braco)
 dm = add_block('simulink/Signal Routing/Demux', [modelo '/dBola em x, y, z'], ...
     'Outputs', '3', 'Position', [x-150 yb x-145 yb+90]);
@@ -526,6 +530,41 @@ for k = 1:3
     pc2 = get_param(cv, 'PortHandles');
     add_line(modelo, pd.Outport(k), pc2.Inport(1), 'autorouting', 'on');
     add_line(modelo, pc2.RConn(1), pj.LConn(k+1), 'autorouting', 'on');
+end
+end
+
+function ok = atuar_por_movimento(jb)
+% Px, Py, Pz: movimento "Provided by Input" e forca "Automatically Computed".
+op = get_param(jb, 'ObjectParameters');
+nomes = fieldnames(op);
+nMov = 0;  nForca = 0;
+for k = 1:numel(nomes)
+    nm = nomes{k};
+    if isempty(regexp(nm, '^P[xyz]', 'once')), continue; end
+    opcoes = {};
+    if isfield(op.(nm), 'Enum'), opcoes = op.(nm).Enum; end
+    if ~isempty(regexp(nm, 'MotionActuationMode$', 'once'))
+        nMov = nMov + escolher(jb, nm, opcoes, 'Input', 'InputMotion');
+    elseif ~isempty(regexp(nm, '(Force|Torque)ActuationMode$', 'once'))
+        nForca = nForca + escolher(jb, nm, opcoes, 'Computed', 'ComputedForce');
+    end
+end
+ok = nMov == 3 && nForca == 3;
+end
+
+function ok = escolher(blk, nm, opcoes, chave, padrao)
+% Coloca no parametro nm a opcao que contem "chave" (ou "padrao").
+ok = 0;
+candidatos = {padrao, chave};
+for i = 1:numel(opcoes)
+    if ~isempty(strfind(opcoes{i}, chave)), candidatos = [opcoes(i), candidatos]; break; end %#ok<AGROW>
+end
+for i = 1:numel(candidatos)
+    try
+        set_param(blk, nm, candidatos{i});
+        if ~isempty(strfind(get_param(blk, nm), chave)), ok = 1; return; end
+    catch
+    end
 end
 end
 
