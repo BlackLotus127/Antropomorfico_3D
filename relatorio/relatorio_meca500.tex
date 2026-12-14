@@ -263,13 +263,15 @@ Pela regra da cadeia, as grandezas cartesianas planejadas são
 
 \noindent com $[\mathbf{w}]_\times=R'(s)\,R(s)^T$. As derivadas em relação a $s$ são calculadas por diferenças centrais da função geométrica, que é exata.
 
-\textbf{Superfícies de teste.} Nas três superfícies, a ponta percorre uma volta fechada em 6~s, depois de 0,5~s parada e seguida de 1~s parada. Na reta, os tempos são os mesmos, mas a ponta vai de uma extremidade do segmento à outra:
+\textbf{Superfícies de teste.} Nas três superfícies, a ponta percorre uma volta fechada, depois de 0,5~s parada e seguida de 1~s parada. A volta leva 6~s no plano, 9~s no elipsoide e 8~s na superfície qualquer: nas duas últimas, a ferramenta inclina e gira mais, e o tempo maior reduz as velocidades e acelerações das juntas. Na reta, os tempos são os do plano, e a ponta vai de uma extremidade do segmento à outra:
 
 \begin{enumerate}
 \item \textbf{Plano inclinado:} normal $\mathbf{n}=R_y(-20^\circ)R_x(10^\circ)\,\hat{\mathbf{z}}$; volta de raio 40~mm centrada em $(140;\,0;\,60)$~mm.
 \item \textbf{Elipsoide:} semieixos $(80;\,60;\,50)$~mm; volta na latitude de $25^\circ$ a partir do polo superior; normal
 $\mathbf{n}\propto\left(\frac{x-x_c}{a^2},\frac{y-y_c}{b^2},\frac{z-z_c}{c^2}\right)$.
-\item \textbf{Superfície qualquer:} $z=z_0+A\sin\!\big(k(x-x_c)\big)\cos\!\big(k(y-y_c)\big)$, com $A=10$~mm e $k=2\pi/120$~mm$^{-1}$; normal $\mathbf{n}\propto(-f_x,-f_y,1)$; volta de raio 40~mm.
+\item \textbf{Superfície qualquer:}
+\[z=z_0+A\sin\!\big(k(x-x_c)\big)\cos\!\big(k(y-y_c)\big),\]
+com $A=6$~mm e $k=2\pi/200$~mm$^{-1}$, o que dá uma inclinação máxima de cerca de $11^\circ$; normal $\mathbf{n}\propto(-f_x,-f_y,1)$; volta de raio 40~mm. Uma primeira versão, com $A=10$~mm e $k=2\pi/120$~mm$^{-1}$, inclinava a normal até $28^\circ$ e trocava o lado da inclinação várias vezes por volta. O resultado era um balanço exagerado do braço, com acelerações de até $1000^\circ$/s$^2$ na junta 6, e por isso as ondas foram suavizadas.
 \item \textbf{Reta no plano inclinado:} no mesmo plano da tarefa 1, segmento de 100~mm centrado em $\mathbf{c}=(140;\,0;\,60)$~mm, $\mathbf{p}(s)=\mathbf{c}+(2s-1)\,L_r\,\mathbf{d}$, com $L_r=50$~mm e $\mathbf{d}=\cos60^\circ\,\mathbf{e}_1+\sin60^\circ\,\mathbf{e}_2$, em que $\mathbf{e}_1$ e $\mathbf{e}_2$ são as direções do plano. Como a tangente e a normal são constantes, a orientação da ferramenta não muda e $\boldsymbol{\Omega}=\boldsymbol{\alpha}=\mathbf{0}$.
 \end{enumerate}
 
@@ -551,8 +553,8 @@ A Tabela~\ref{tab:erros} resume o seguimento. Em todas as tarefas, o erro inicia
 Tarefa & \begin{tabular}[c]{@{}c@{}}Erro inicial\\ da ponta (mm)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Máx. $|\mathbf{e}|$ junta\\ $t\geq1{,}5$~s (rad)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Máx. erro ponta\\ $t\geq1{,}5$~s (m)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Máx. $|\boldsymbol{\tau}_c-\boldsymbol{\tau}_{calc}|$\\ $t\geq1{,}5$~s (N$\cdot$m)\end{tabular} \\
 \hline
 1 -- plano inclinado & $8{,}45$ & $3{,}44\times10^{-8}$ & $3{,}66\times10^{-9}$ & $3{,}43\times10^{-8}$ \\
-2 -- elipsoide & $7{,}63$ & $1{,}28\times10^{-7}$ & $3{,}33\times10^{-9}$ & $8{,}23\times10^{-8}$ \\
-3 -- superfície qualquer & $7{,}80$ & $4{,}01\times10^{-7}$ & $4{,}60\times10^{-9}$ & $7{,}51\times10^{-7}$ \\
+2 -- elipsoide & $7{,}63$ & $9{,}97\times10^{-8}$ & $3{,}49\times10^{-9}$ & $8{,}38\times10^{-8}$ \\
+3 -- superfície qualquer & $7{,}79$ & $4{,}83\times10^{-8}$ & $3{,}50\times10^{-9}$ & $6{,}69\times10^{-8}$ \\
 4 -- transporte da esfera & $7{,}54$ & $2{,}02\times10^{-8}$ & $2{,}97\times10^{-9}$ & $3{,}40\times10^{-7}$ \\
 5 -- reta no plano & $7{,}64$ & $6{,}17\times10^{-8}$ & $3{,}55\times10^{-9}$ & $2{,}59\times10^{-8}$ \\
 \hline
@@ -563,7 +565,7 @@ Tarefa & \begin{tabular}[c]{@{}c@{}}Erro inicial\\ da ponta (mm)\end{tabular} & 
 
 \subsection{Torques e velocidades nas juntas}
 
-A Tabela~\ref{tab:tau} traz o maior torque de controle e a maior velocidade de cada junta. As juntas 2 e 3, que sustentam o braço, pedem os maiores torques, sempre abaixo de 3~N$\cdot$m. As velocidades ficam abaixo dos limites do fabricante, mostrados na última linha.
+A Tabela~\ref{tab:tau} traz o maior torque de controle e a maior velocidade de cada junta. As juntas 2 e 3, que sustentam o braço, pedem os maiores torques, sempre abaixo de 2,5~N$\cdot$m. As velocidades ficam abaixo dos limites do fabricante, mostrados na última linha.
 
 \begin{table}[H]
 \centering
@@ -576,11 +578,11 @@ Tarefa & Grandeza & J1 & J2 & J3 & J4 & J5 & J6 \\
 1 & $|\tau_c|$ & $0{,}0865$ & $0{,}956$ & $0{,}89$ & $0{,}0529$ & $0{,}0584$ & $0{,}0354$ \\
  & $|\dot q|$ & $79$ & $33$ & $32$ & $24$ & $13$ & $197$ \\
 \hline
-2 & $|\tau_c|$ & $0{,}202$ & $2{,}47$ & $0{,}921$ & $0{,}0534$ & $0{,}0478$ & $0{,}0658$ \\
- & $|\dot q|$ & $142$ & $64$ & $60$ & $105$ & $29$ & $346$ \\
+2 & $|\tau_c|$ & $0{,}202$ & $2{,}47$ & $0{,}916$ & $0{,}0524$ & $0{,}0469$ & $0{,}0421$ \\
+ & $|\dot q|$ & $95$ & $43$ & $40$ & $70$ & $20$ & $231$ \\
 \hline
-3 & $|\tau_c|$ & $0{,}208$ & $2{,}52$ & $0{,}889$ & $0{,}061$ & $0{,}0515$ & $0{,}0535$ \\
- & $|\dot q|$ & $89$ & $77$ & $111$ & $95$ & $51$ & $268$ \\
+3 & $|\tau_c|$ & $0{,}129$ & $1{,}70$ & $0{,}889$ & $0{,}0221$ & $0{,}0194$ & $0{,}0192$ \\
+ & $|\dot q|$ & $21$ & $28$ & $32$ & $24$ & $10$ & $108$ \\
 \hline
 4 & $|\tau_c|$ & $0{,}125$ & $1{,}71$ & $0{,}912$ & $0{,}0176$ & $0{,}01$ & $0{,}00006$ \\
  & $|\dot q|$ & $85$ & $33$ & $60$ & $0$ & $44$ & $0$ \\
@@ -593,14 +595,14 @@ Tarefa & Grandeza & J1 & J2 & J3 & J4 & J5 & J6 \\
 \end{tabular}
 \end{table}
 
-A junta 6 é a mais rápida nas superfícies (até $346^\circ$/s). Isso acontece porque $\mathbf{x}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno de $\mathbf{z}_T$ a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada. Na reta, a orientação da ferramenta é constante, e a junta 6 gira só para compensar a rotação da base, que acompanha a ponta ao longo da reta (cerca de $20^\circ$/s nas duas).
+A junta 6 é a mais rápida nas superfícies (até $231^\circ$/s). Isso acontece porque $\mathbf{x}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno de $\mathbf{z}_T$ a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada. Na reta, a orientação da ferramenta é constante, e a junta 6 gira só para compensar a rotação da base, que acompanha a ponta ao longo da reta (cerca de $20^\circ$/s nas duas).
 
 \subsection{Preponderância dos termos da dinâmica}
 
 As Tabelas~\ref{tab:rms1}, \ref{tab:rms2}, \ref{tab:rms3}, \ref{tab:rms4} e \ref{tab:rms5}, junto com os gráficos de preponderância, levam às mesmas conclusões em todas as tarefas:
 
 \begin{itemize}
-\item \textbf{Gravidade:} é, de longe, o maior termo nas juntas 2 e 3, cujos eixos são horizontais e sustentam o peso do braço e do punho. Os valores RMS ficam entre 0,4 e 2,1~N$\cdot$m, contra centésimos dos outros termos. Na junta 1, $G_1=0$, porque o eixo é vertical e girar a base não muda a energia potencial. Na junta 6, $G_6\approx0$, porque o centro de massa do elo 6 e da ferramenta fica sobre o próprio eixo.
+\item \textbf{Gravidade:} é, de longe, o maior termo nas juntas 2 e 3, cujos eixos são horizontais e sustentam o peso do braço e do punho. Os valores RMS ficam entre 0,4 e 2,0~N$\cdot$m, contra centésimos dos outros termos. Na junta 1, $G_1=0$, porque o eixo é vertical e girar a base não muda a energia potencial. Na junta 6, $G_6\approx0$, porque o centro de massa do elo 6 e da ferramenta fica sobre o próprio eixo.
 \item \textbf{Inercial:} é o maior termo da junta 1, que não sofre gravidade. Nas outras juntas, fica uma ou duas ordens de grandeza abaixo da gravidade, porque as acelerações das tarefas são moderadas.
 \item \textbf{Centrífugo e Coriolis:} dependem do quadrado das velocidades e são os menores termos, com valores RMS de no máximo alguns centésimos de N$\cdot$m. Só ganhariam importância com movimentos muito mais rápidos.
 \item \textbf{Atrito viscoso:} como $\mathbf{D}=B\dot{\mathbf{q}}$, cresce com a velocidade. Por isso, nas voltas sobre as superfícies, domina a junta 6, que gira rápido e tem inércia e gravidade quase nulas.
@@ -641,7 +643,7 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 \subsection{Tarefa 2: elipsoide}
 
-O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}63~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $1{,}28\times10^{-7}$~rad, e o da ponta, de $3{,}33\times10^{-9}$~m. A Tabela~\ref{tab:rms2} mostra o peso de cada termo da dinâmica.
+O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}63~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $9{,}97\times10^{-8}$~rad, e o da ponta, de $3{,}49\times10^{-9}$~m. A Tabela~\ref{tab:rms2} mostra o peso de cada termo da dinâmica.
 
 % \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa2/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 2.} \label{fig:t2_caminho}\end{figure}
 % \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 2.} \label{fig:t2_q}\end{figure}
@@ -660,19 +662,19 @@ O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}63~mm n
 \hline
 Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\mathbf{H}_2$ & Atrito $\mathbf{D}$ & Gravitacional $\mathbf{G}$ \\
 \hline
-1 & $0{,}0285$ & $0{,}0005$ & $0{,}0054$ & $0{,}0064$ & $<10^{-4}$ \\
-2 & $0{,}0465$ & $0{,}0088$ & $0{,}0116$ & $0{,}0056$ & $1{,}9942$ \\
-3 & $0{,}0074$ & $0{,}0062$ & $0{,}0023$ & $0{,}0060$ & $0{,}8297$ \\
-4 & $0{,}0013$ & $0{,}0004$ & $0{,}0004$ & $0{,}0043$ & $0{,}0289$ \\
-5 & $0{,}0009$ & $0{,}0027$ & $0{,}0030$ & $0{,}0031$ & $0{,}0400$ \\
-6 & $0{,}0040$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0172$ & $<10^{-4}$ \\
+1 & $0{,}0127$ & $0{,}0002$ & $0{,}0024$ & $0{,}0043$ & $<10^{-4}$ \\
+2 & $0{,}0207$ & $0{,}0039$ & $0{,}0051$ & $0{,}0037$ & $1{,}9934$ \\
+3 & $0{,}0033$ & $0{,}0027$ & $0{,}0010$ & $0{,}0040$ & $0{,}8298$ \\
+4 & $0{,}0006$ & $0{,}0002$ & $0{,}0002$ & $0{,}0029$ & $0{,}0290$ \\
+5 & $0{,}0004$ & $0{,}0012$ & $0{,}0013$ & $0{,}0021$ & $0{,}0400$ \\
+6 & $0{,}0018$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0115$ & $<10^{-4}$ \\
 \hline
 \end{tabular}
 \end{table}
 
 \subsection{Tarefa 3: superfície qualquer}
 
-O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}80~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $4{,}01\times10^{-7}$~rad, e o da ponta, de $4{,}60\times10^{-9}$~m. A Tabela~\ref{tab:rms3} mostra o peso de cada termo da dinâmica.
+O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}79~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $4{,}83\times10^{-8}$~rad, e o da ponta, de $3{,}50\times10^{-9}$~m. A Tabela~\ref{tab:rms3} mostra o peso de cada termo da dinâmica.
 
 % \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa3/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 3.} \label{fig:t3_caminho}\end{figure}
 % \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 3.} \label{fig:t3_q}\end{figure}
@@ -691,12 +693,12 @@ O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}80~mm n
 \hline
 Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\mathbf{H}_2$ & Atrito $\mathbf{D}$ & Gravitacional $\mathbf{G}$ \\
 \hline
-1 & $0{,}0601$ & $0{,}0005$ & $0{,}0209$ & $0{,}0076$ & $<10^{-4}$ \\
-2 & $0{,}0678$ & $0{,}0250$ & $0{,}0179$ & $0{,}0045$ & $2{,}0719$ \\
-3 & $0{,}0305$ & $0{,}0075$ & $0{,}0027$ & $0{,}0071$ & $0{,}8166$ \\
-4 & $0{,}0021$ & $0{,}0006$ & $0{,}0020$ & $0{,}0081$ & $0{,}0333$ \\
-5 & $0{,}0023$ & $0{,}0047$ & $0{,}0046$ & $0{,}0031$ & $0{,}0418$ \\
-6 & $0{,}0060$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0189$ & $<10^{-4}$ \\
+1 & $0{,}0064$ & $<10^{-4}$ & $0{,}0012$ & $0{,}0019$ & $<10^{-4}$ \\
+2 & $0{,}0110$ & $0{,}0018$ & $0{,}0024$ & $0{,}0022$ & $1{,}4005$ \\
+3 & $0{,}0034$ & $0{,}0011$ & $0{,}0001$ & $0{,}0026$ & $0{,}8694$ \\
+4 & $0{,}0008$ & $<10^{-4}$ & $0{,}0002$ & $0{,}0019$ & $0{,}0109$ \\
+5 & $0{,}0007$ & $0{,}0005$ & $0{,}0005$ & $0{,}0007$ & $0{,}0091$ \\
+6 & $0{,}0008$ & $<10^{-4}$ & $<10^{-4}$ & $0{,}0104$ & $<10^{-4}$ \\
 \hline
 \end{tabular}
 \end{table}
@@ -738,7 +740,7 @@ Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis
 
 A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, pelos jacobianos dos centros de massa. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
 
-Nas cinco tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 3~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
+Nas cinco tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 2,5~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
 
 Os resultados foram obtidos com o modelo do controlador igual ao da planta, o que explica erros tão pequenos. Em um robô real, massas, inércias e atritos são conhecidos só de forma aproximada. A interface permite aplicar uma incerteza percentual a esses parâmetros, e, nesse caso, o erro deixa de ser nulo e passa a depender dos ganhos. Como continuação, sugerem-se a identificação experimental dos parâmetros dinâmicos, a inclusão do atrito de Coulomb e da saturação dos motores, e o estudo de controladores robustos ou adaptativos.
 
