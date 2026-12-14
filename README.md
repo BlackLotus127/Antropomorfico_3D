@@ -21,6 +21,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
 | `controle_EL/meca500_workspace_janela.m` | Janela interativa do espaço de trabalho (casca 3D e corte/projeção por plano XY, XZ ou YZ), no estilo do app de cinemática |
 | `controle_EL/meca500_cena_stl.m` | Gera a superfície de teste e o caminho desejado (STL em `controle_EL/cena`) que aparecem no 3D do Simulink |
+| `controle_EL/meca500_eixos_stl.m` | Setas e letras X, Y, Z dos referenciais {0} e {T} no 3D (cor: x vermelho, y verde, z azul) |
 | `controle_EL/meca500_workspace.m` | Espaço de trabalho (corte radial, vista de cima, 3D com a mesa e margem de cada junta aos limites) com a trajetória sobreposta |
 | `controle_EL/meca500_carga.m` | Peso e inércia da bolinha vistos pelo robô (tarefa 4) |
 | `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |

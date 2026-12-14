@@ -366,12 +366,19 @@ set_param(tcp, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
     'TranslationCartesianOffset', '[0 0 80]', 'TranslationCartesianOffsetUnits', 'mm');
 t = get_param(tcp, 'PortHandles');
 add_line(modelo, a.RConn(1), t.LConn(1), 'autorouting', 'on');
-triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50);
+triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50, 'ponta', [0 0 -1]);
 end
 
-function triade(modelo, porta, prefixo, xy, L)
+function triade(modelo, porta, prefixo, xy, L, nomeSTL, normal)
 % Referencial visivel: tres barras coloridas a partir da origem do frame
-% ligado em "porta" (x vermelho, y verde, z azul), de comprimento L [mm].
+% ligado em "porta" (x vermelho, y verde, z azul), de comprimento L [mm],
+% com ponta de seta e a letra X, Y ou Z na ponta de cada uma (STL gerado
+% por meca500_eixos_stl, no plano de normal "normal" do proprio frame).
+try
+    arqs = meca500_eixos_stl(L, nomeSTL, normal);
+catch
+    arqs = [];
+end
 eixos = {'x', [L 3 3], [L/2 0 0], '[0.90 0.15 0.15]';
          'y', [3 L 3], [0 L/2 0], '[0.15 0.80 0.25]';
          'z', [3 3 L], [0 0 L/2], '[0.20 0.40 0.95]'};
@@ -390,6 +397,14 @@ for k = 1:3
     pt = get_param(tr, 'PortHandles');  ps = get_param(sb, 'PortHandles');
     add_line(modelo, porta, pt.LConn(1), 'autorouting', 'on');
     add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
+    if ~isempty(arqs)   % seta + letra do eixo, presas no mesmo frame
+        try
+            visual_stl(modelo, porta, [prefixo ' ' upper(eixos{k,1}) ' (seta e letra)'], ...
+                arqs.(eixos{k,1}), eixos{k,4}, 1, [xy(1)+160 yk]);
+        catch ME
+            warning('Letra do eixo %s nao inserida: %s', eixos{k,1}, ME.message);
+        end
+    end
 end
 end
 
@@ -434,7 +449,7 @@ set_param(b0, 'TranslationMethod', 'Cartesian', 'TranslationCartesianOffset', ..
     'RotationAngle', '-90', 'RotationAngleUnits', 'deg');
 pb = get_param(b0, 'PortHandles');
 add_line(modelo, w.RConn(1), pb.LConn(1), 'autorouting', 'on');
-triade(modelo, pb.RConn(1), 'Eixo {0}', [x+600 y+100], 80);
+triade(modelo, pb.RConn(1), 'Eixo {0}', [x+600 y+100], 80, 'base', [1 1 1]);
 
 % Superficie de teste e caminho desejado da ponta, so visuais (STL gerado na
 % hora por meca500_cena_stl), para ver no 3D onde o braco deve passar.
@@ -528,8 +543,10 @@ add_line(modelo, pt.RConn(1), ps.RConn(1), 'autorouting', 'on');
 end
 
 function visual_stl(modelo, w, nome, arquivo, cor, opacidade, xy)
-% Solido so visual preso ao World Frame (STL ja em {W}, em metros). Copia um
+% Solido so visual preso a um frame (World Frame, ou a porta de frame "w"
+% passada direto). STL em metros, nas coordenadas desse frame. Copia um
 % File Solid do braco e troca o arquivo; massa desprezivel (nao entra na dinamica).
+if isstruct(w), porta = w.RConn(1); else, porta = w; end
 sb = add_block([modelo '/Origem R do link 1'], [modelo '/' nome], ...
     'Position', [xy(1) xy(2) xy(1)+40 xy(2)+40]);
 set_param(sb, 'ExtGeomFileName', arquivo);
@@ -539,7 +556,7 @@ try, set_param(sb, 'GraphicType', 'FromGeometry', 'GraphicVisPropType', 'SimpleV
 try, set_param(sb, 'GraphicDiffuseColor', cor); catch, end
 try, set_param(sb, 'GraphicOpacity', num2str(opacidade)); catch, end
 ps = get_param(sb, 'PortHandles');
-add_line(modelo, w.RConn(1), ps.RConn(1), 'autorouting', 'on');
+add_line(modelo, porta, ps.RConn(1), 'autorouting', 'on');
 end
 
 function fn(caminho, pos, codigo, arquivos)

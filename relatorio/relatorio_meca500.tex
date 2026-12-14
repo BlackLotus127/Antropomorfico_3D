@@ -130,7 +130,7 @@ A pose da flange e a da ponta da ferramenta são
 {}^{6}T_{T}=\mathrm{Rot}(z,90^\circ)\,\mathrm{Trans}(0,0,80\ \text{mm}),
 \end{equation}
 
-\noindent em que ${}^{6}T_{T}$ descreve a ferramenta a vácuo (ventosa), cuja ponta fica a 80~mm da face da flange. A base $\{0\}$ fica no eixo da junta 1 e se relaciona com o referencial do mundo do CAD, $\{W\}$, por ${}^{W}T_{0}=\mathrm{Trans}(-15{,}543\ \text{mm},0,0)\,\mathrm{Rot}(z,-90^\circ)$. Foi verificado que o referencial $\{T\}$ calculado pela D-H coincide com a face da flange do CAD deslocada de 80~mm ao longo do seu eixo $z$, com a mesma orientação. No modelo 3D, $\{0\}$ e $\{T\}$ aparecem como eixos coloridos ($x$ vermelho, $y$ verde, $z$ azul).
+\noindent em que ${}^{6}T_{T}$ descreve a ferramenta a vácuo (ventosa), cuja ponta fica a 80~mm da face da flange. A base $\{0\}$ fica no eixo da junta 1 e se relaciona com o referencial do mundo do CAD, $\{W\}$, por ${}^{W}T_{0}=\mathrm{Trans}(-15{,}543\ \text{mm},0,0)\,\mathrm{Rot}(z,-90^\circ)$. Foi verificado que o referencial $\{T\}$ calculado pela D-H coincide com a face da flange do CAD deslocada de 80~mm ao longo do seu eixo $z$, com a mesma orientação. No modelo 3D, $\{0\}$ e $\{T\}$ aparecem como eixos coloridos ($x$ vermelho, $y$ verde, $z$ azul), cada um com uma ponta de seta e a letra X, Y ou Z na extremidade.
 
 Os limites articulares usados são os do manual do fabricante, apresentados na Tabela~\ref{tab:limites}.
 
@@ -521,6 +521,7 @@ Arquivo & Função \\
 \texttt{meca500\_tarefa.m},\newline \texttt{meca500\_tarefa\_padrao.m} & Superfícies, trajetórias e referencial da ferramenta. \\
 \texttt{meca500\_carga.m} & Esforço da esfera na ponta (tarefa extra). \\
 \texttt{meca500\_montar\_simulink.m} & Monta o diagrama do Simulink com a cadeia completa e o modelo 3D. \\
+\texttt{meca500\_cena\_stl.m},\newline \texttt{meca500\_eixos\_stl.m} & Peças visuais do 3D: superfície, caminho desejado e setas com as letras dos eixos. \\
 \texttt{meca500\_workspace.m},\newline \texttt{meca500\_workspace\_janela.m} & Espaço de trabalho (figura do relatório e janela interativa). \\
 \texttt{meca500\_graficos.m},\newline \texttt{meca500\_ver\_graficos.m} & Gráficos do relatório e janela para vê-los. \\
 \texttt{meca500\_simular\_sem\_simulink.m} & Mesma cadeia em MATLAB puro (Runge--Kutta de 4ª ordem), para conferir o Simulink. \\
