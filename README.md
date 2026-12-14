@@ -26,6 +26,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |
 | `controle_EL/meca500_arquivos_cad.m` | Confere os arquivos STEP do CAD e corrige os caminhos dentro do `.slx` |
 | `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
+| `controle_EL/meca500_ver_graficos.m` | Janela única para ver os gráficos salvos, um por vez |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
 | `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |
@@ -40,9 +41,9 @@ Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `a
    1. **Ver espaço de trabalho**
    2. **Montar o Simulink**
    3. **Simular**, que move o braço no 3D
-   4. **Gerar os gráficos**
+   4. **Gerar os gráficos**: salva os PNG em `controle_EL/figuras/tarefaK/` sem abrir dezenas de janelas e mostra todos numa janela só, um por vez (lista à esquerda, botões Anterior/Próximo).
 
-   **FAZER TUDO** executa 2 → 3 → 4 de uma vez. Se você mudar a escolha, a central monta o Simulink de novo sozinha antes de simular.
+   **FAZER TUDO** executa 2 → 3 → 4 de uma vez e só salva os gráficos; para vê-los, clique em **Ver gráficos**. Se você mudar a escolha, a central monta o Simulink de novo sozinha antes de simular.
 3. **Modelo pronto (sem montar de novo):**
    - Depois de uma simulação que deu certo, clique em **Salvar como modelo pronto**. Isso grava `controle_EL/Meca500_pronto_tarefaK.slx` e um `.mat` com os ganhos usados.
    - Da próxima vez, use **Abrir modelo pronto**. O modelo abre direto, sem gerar os blocos de novo. **Simular** também usa o modelo pronto, se ele existir para a mesma tarefa e os mesmos ganhos.
@@ -50,7 +51,7 @@ Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `a
 4. **Botões extras:**
    - Abrir diagrama montado
    - **Diagnosticar**: mostra as versões dos toolboxes, confere os arquivos STEP do CAD e lista os modelos prontos. Se o CAD estiver faltando ou corrompido, a central oferece gerar de novo (`meca500_projeto`).
-   - Pasta das figuras
+   - **Ver gráficos**: abre a janela única com os gráficos já salvos da tarefa escolhida (inclui o espaço de trabalho)
    - Verificar cálculos (`meca500_testes`)
    - Conferir sem Simulink (a mesma cadeia em MATLAB puro)
 
@@ -91,7 +92,7 @@ meca500_testes                     % confere as contas (deve imprimir erros ~1e-
 meca500_workspace(1)               % espaço de trabalho ANTES da trajetória
 meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = superfície qualquer, 4 = ciclo A -> B
 out = sim('Meca500_EL_controle');  % ou o botão Run do Simulink
-meca500_graficos(out)              % figuras em controle_EL/figuras
+meca500_graficos(out)              % figuras em controle_EL/figuras (abre as janelas)
 ```
 
 Na primeira execução, `meca500_montar_simulink` chama `meca500_projeto(0)` para extrair o CAD e gerar o modelo 3D. Isso cria a pasta `Meca500_braco_limpo/`.

@@ -1,4 +1,4 @@
-function d = meca500_graficos(entrada, pastaFiguras)
+function d = meca500_graficos(entrada, pastaFiguras, mostrar)
 % MECA500_GRAFICOS  Graficos exigidos no relatorio (plano v2, secao 5).
 %
 %   out = sim('Meca500_EL_controle');  meca500_graficos(out)
@@ -9,7 +9,21 @@ function d = meca500_graficos(entrada, pastaFiguras)
 % centrifugo, Coriolis, atrito, gravitacional) com a parcela de cada um, e
 % o caminho da ponta, deslocamentos/angulos da ponta (desejado x obtido),
 % erro da ponta e a resposta dos ganhos automaticos. As figuras sao salvas em PNG em pastaFiguras.
-if nargin < 2, pastaFiguras = fullfile(fileparts(mfilename('fullpath')), 'figuras'); end
+%
+%   meca500_graficos(out, pasta, false)   % so grava os PNG, sem abrir janelas
+%                                         % (a central usa assim; para ver,
+%                                         %  botao "Ver graficos" -> meca500_ver_graficos)
+if nargin < 2 || isempty(pastaFiguras)
+    pastaFiguras = fullfile(fileparts(mfilename('fullpath')), 'figuras');
+end
+if nargin < 3, mostrar = true; end
+if ~mostrar
+    % figuras criadas invisiveis e fechadas no fim (so ficam os PNG)
+    antes = findall(0, 'Type', 'figure');
+    padrao = get(0, 'DefaultFigureVisible');
+    set(0, 'DefaultFigureVisible', 'off');
+    limpar = onCleanup(@() fechar_novas(antes, padrao)); %#ok<NASGU>
+end
 if ~exist(pastaFiguras, 'dir'), mkdir(pastaFiguras); end
 if isstruct(entrada) && isfield(entrada, 'qd')
     d = entrada;
@@ -151,6 +165,12 @@ else
     r1 = -zeta + sqrt(zeta^2-1); r2 = -zeta - sqrt(zeta^2-1);
     e = (r2*exp(r1*x) - r1*exp(r2*x))/(r2 - r1);
 end
+end
+
+function fechar_novas(antes, padrao)
+set(0, 'DefaultFigureVisible', padrao);
+novas = setdiff(findall(0, 'Type', 'figure'), antes);
+close(novas);
 end
 
 function salvar(f, pasta, nome)

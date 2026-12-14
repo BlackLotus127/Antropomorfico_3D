@@ -123,7 +123,7 @@ bSalvar = botao(r1, 'Salvar como modelo pronto', [.10 .45 .30], @(~,~) executar(
 bAbrir  = botao(r1, 'Abrir diagrama montado', [.18 .24 .34], @(~,~) executar('abrir'), 1, 3);
 r2 = grade(b, [1 4], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
 lugar(r2, 8, 1);
-bFig   = botao(r2, 'Pasta das figuras', [.18 .24 .34], @(~,~) executar('figuras'), 1, 1);
+bFig   = botao(r2, 'Ver graficos', [.45 .30 .62], @(~,~) executar('ver_graficos'), 1, 1);
 bTest  = botao(r2, 'Verificar calculos', [.16 .36 .28], @(~,~) executar('testes'), 1, 2);
 bConf  = botao(r2, 'Conferir sem Simulink', [.18 .24 .34], @(~,~) executar('conferir'), 1, 3);
 bDiag  = botao(r2, 'Diagnosticar', [.30 .22 .16], @(~,~) executar('diagnosticar'), 1, 4);
@@ -220,7 +220,7 @@ atualizar_ganhos();
                     try
                         meca500_workspace_janela(dW);
                         escrever(['  Janela aberta: casca 3D e corte por plano (XY/XZ/YZ), como no app de ' ...
-                            'cinematica. Figura do relatorio salva em controle_EL/figuras/00_workspace_tarefa*.png.']);
+                            'cinematica. Figura do relatorio salva em controle_EL/figuras/tarefaK/00_workspace.png.']);
                     catch erroJanela
                         % versao antiga do MATLAB: mostra a figura estatica do relatorio
                         escrever(['  (janela interativa indisponivel: ' erroJanela.message ')']);
@@ -232,10 +232,11 @@ atualizar_ganhos();
                     simular(tarefa, o);
                 case 'graficos'
                     graficos(tarefa, o);
+                    ver_graficos(tarefa);
                 case 'tudo'
                     if ~pronto_para(tarefa, o), montar(tarefa, o); end
                     simular(tarefa, o);  graficos(tarefa, o);
-                    escrever('> Pronto: diagrama, animacao 3D e graficos gerados.');
+                    escrever('> Pronto: diagrama, animacao 3D e graficos salvos. Para ver os graficos: botao "Ver graficos".');
                 case 'abrir_pronto'
                     abrir_pronto(tarefa);
                 case 'salvar_pronto'
@@ -243,18 +244,17 @@ atualizar_ganhos();
                 case 'abrir'
                     if ~isfile(fullfile(pasta, 'Meca500_EL_controle.slx')), montar(tarefa, o); end
                     open_system(fullfile(pasta, 'Meca500_EL_controle.slx'));
-                case 'figuras'
-                    p = fullfile(pasta, 'figuras');
-                    if ~isfolder(p), mkdir(p); end
-                    escrever(['> Figuras em: ' p]);
-                    if ispc, winopen(p); elseif ismac, system(['open "' p '"']); end
+                case 'ver_graficos'
+                    ver_graficos(tarefa);
                 case 'testes'
                     escrever('> Verificando as contas (CI, Jacobiano, energia, Christoffel)...');
                     escrever(evalc('meca500_testes'));
                 case 'conferir'
                     escrever('> Mesma cadeia em MATLAB puro (Runge-Kutta 4), sem Simulink...');
                     d = meca500_simular_sem_simulink(tarefa, [], o);
-                    escrever(evalc('meca500_graficos(d);'));
+                    pf = fullfile(pasta, 'figuras', sprintf('tarefa%d_sem_simulink', tarefa)); %#ok<NASGU>
+                    escrever(evalc('meca500_graficos(d, pf, false);'));
+                    escrever('  Graficos salvos (sem abrir janelas) em figuras/tarefa*_sem_simulink.');
                     assignin('base', 'd', d);
                 case 'diagnosticar'
                     diagnosticar();
@@ -413,7 +413,15 @@ atualizar_ganhos();
         end
         out = evalin('base', 'out'); %#ok<NASGU>
         escrever('> Gerando os graficos (desejado x obtido, erros, torques, termos da dinamica)...');
-        escrever(evalc('meca500_graficos(out);'));
+        pf = fullfile(pasta, 'figuras', sprintf('tarefa%d', tarefa)); %#ok<NASGU>
+        escrever(evalc('meca500_graficos(out, pf, false);'));
+        escrever(sprintf('  Graficos salvos em figuras/tarefa%d (sem abrir janelas).', tarefa));
+    end
+
+    function ver_graficos(tarefa)
+        pf = fullfile(pasta, 'figuras', sprintf('tarefa%d', tarefa));
+        escrever(sprintf('> Abrindo os graficos da tarefa %d numa so janela (%s).', tarefa, pf));
+        meca500_ver_graficos(pf, sprintf('Graficos do Meca500 - tarefa %d', tarefa));
     end
 end
 

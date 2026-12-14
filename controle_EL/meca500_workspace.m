@@ -132,9 +132,9 @@ end
 if exist('sgtitle', 'file')
     sgtitle(sprintf('Espaco de trabalho do Meca500 e tarefa %d (%s): %s', S.tipo, nomes{S.tipo}, situacao));
 end
-pasta = fullfile(fileparts(mfilename('fullpath')), 'figuras');
+pasta = fullfile(fileparts(mfilename('fullpath')), 'figuras', sprintf('tarefa%d', S.tipo));
 if ~exist(pasta, 'dir'), mkdir(pasta); end
-try, print(fig, fullfile(pasta, sprintf('00_workspace_tarefa%d.png', S.tipo)), '-dpng', '-r110'); catch, end
+try, print(fig, fullfile(pasta, '00_workspace.png'), '-dpng', '-r110'); catch, end
 fprintf('Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus (t = %.2f s): %s.\n', ...
     1000*max(r), mMin, tt(kMin), situacao);
 if ~mostrar, close(fig); end
