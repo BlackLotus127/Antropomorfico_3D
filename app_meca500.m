@@ -200,6 +200,10 @@ atualizar_ganhos();
 
     function escrever(txt)
         if iscell(txt), txt = strjoin(txt, newline); end
+        if ~isvalid(registro)   % janela fechada: escreve na Command Window
+            fprintf('%s\n', char(strjoin(string(txt), newline)));
+            return
+        end
         linhas = splitlines(string(txt));
         linhas = linhas(strlength(strtrim(linhas)) > 0);
         if isempty(linhas), return, end
@@ -275,6 +279,7 @@ atualizar_ganhos();
             catch
             end
             try
+                if ~isvalid(fig), error('central fechada'); end
                 uialert(fig, sprintf(['%s\n\n(texto completo na caixa de registro e em ' ...
                     'controle_EL/ultimo_erro.txt)'], txt), 'Algo deu errado');
             catch

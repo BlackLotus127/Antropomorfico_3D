@@ -183,9 +183,31 @@ end
 end
 
 function fechar_novas(antes, padrao)
+% Fecha so as figuras de grafico criadas aqui. Nunca fecha janelas que ja
+% existiam (a central app_meca500, o visualizador) nem janelas uifigure:
+% a comparacao e feita objeto a objeto (setdiff com objetos graficos nao e
+% confiavel e chegou a fechar a central).
 set(0, 'DefaultFigureVisible', padrao);
-novas = setdiff(findall(0, 'Type', 'figure'), antes);
-close(novas);
+todas = findall(0, 'Type', 'figure');
+for k = 1:numel(todas)
+    h = todas(k);
+    if ~ishghandle(h), continue; end
+    existia = false;
+    for j = 1:numel(antes)
+        if ishghandle(antes(j)) && h == antes(j), existia = true; break; end
+    end
+    if existia || eh_uifigure(h), continue; end
+    try, close(h); catch, end
+end
+end
+
+function sim = eh_uifigure(h)
+sim = false;
+try
+    sim = matlab.ui.internal.isUIFigure(h);
+catch
+    try, sim = isempty(get(h, 'Number')); catch, end   % uifigure nao tem numero
+end
 end
 
 function salvar(f, pasta, nome)
