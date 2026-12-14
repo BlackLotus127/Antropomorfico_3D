@@ -259,7 +259,7 @@ Desenvolvendo os dois blocos para a geometria do Meca500, obtém-se
 \det J=-\,a_2\;r\;\big(d_4\cos q_3+a_3\sin q_3\big)\;\sin q_5 ,
 \end{equation}
 
-\noindent em que $r$ é a distância do centro do punho ao eixo da junta 1. A expressão foi conferida numericamente em poses aleatórias, com razão igual a $-1$ entre o valor calculado e o previsto. Cada fator corresponde a um tipo de singularidade:
+\noindent em que $r$ é a distância do centro do punho ao eixo da junta 1. Em 200 poses aleatórias, a expressão coincidiu com o determinante calculado numericamente, com erro máximo de $3{,}5\times10^{-18}$. Cada fator corresponde a um tipo de singularidade:
 
 \begin{itemize}
 \item \textbf{Ombro} ($r=0$): o centro do punho está sobre o eixo da junta 1. Girar a base não move esse ponto, e $q_1$ fica indefinido.
@@ -451,11 +451,11 @@ A mesma equação é usada de dois modos:
 
 \subsubsection{Estrutura da dinâmica no braço antropomórfico}
 
-A forma da equação de movimento é geral, mas o valor de cada termo reflete a geometria antropomórfica. Para entender essa estrutura, $M(\mathbf{q})$ e $\mathbf{G}(\mathbf{q})$ foram avaliados em 2\,000 configurações aleatórias dentro dos limites das juntas:
+A forma da equação de movimento é geral, mas o valor de cada termo reflete a geometria antropomórfica. Para entender essa estrutura, $M(\mathbf{q})$ e $\mathbf{G}(\mathbf{q})$ foram avaliados em 5\,000 configurações aleatórias dentro dos limites das juntas:
 
 \begin{itemize}
-\item \textbf{Junta 1 (base).} $M_{11}$ varia de 0,0074 a 0,0813~kg\,m$^2$, ou seja, cerca de 11 vezes. Isso acontece porque a inércia em torno do eixo vertical cresce com o quadrado da distância das massas a esse eixo: com o braço esticado na horizontal, ela é máxima; com o braço recolhido junto ao eixo, é mínima. O controlador precisa compensar essa variação, e o torque computado faz isso naturalmente, porque usa $M(\mathbf{q})$ atualizado a cada instante. Além disso, $G_1=0$ em qualquer pose, porque o eixo 1 é vertical.
-\item \textbf{Juntas 2 e 3 (ombro e cotovelo).} $M_{22}$ varia de 0,029 a 0,081~kg\,m$^2$, e $M_{33}$, de 0,013 a 0,020~kg\,m$^2$. O acoplamento $M_{23}$ chega a 0,030~kg\,m$^2$, maior que o próprio $M_{33}$. Ou seja, acelerar o cotovelo exige torque no ombro, e vice-versa, porque os dois eixos são paralelos e movem o mesmo antebraço. Já os acoplamentos entre a base e o plano do braço, $M_{12}$ e $M_{13}$, ficam abaixo de 0,0044~kg\,m$^2$. Eles vêm só dos produtos de inércia, já que o braço se move em um plano que contém o eixo 1. A gravidade estática é máxima com o braço esticado na horizontal: $|G_2|$ chega a 3,57~N$\cdot$m e $|G_3|$, a 1,03~N$\cdot$m. Por isso, a junta 2 é a mais carregada do robô.
+\item \textbf{Junta 1 (base).} $M_{11}$ varia de 0,0073 a 0,0819~kg\,m$^2$, ou seja, cerca de 11 vezes. Isso acontece porque a inércia em torno do eixo vertical cresce com o quadrado da distância das massas a esse eixo: com o braço esticado na horizontal, ela é máxima; com o braço recolhido junto ao eixo, é mínima. O controlador precisa compensar essa variação, e o torque computado faz isso naturalmente, porque usa $M(\mathbf{q})$ atualizado a cada instante. Além disso, $G_1=0$ em qualquer pose, porque o eixo 1 é vertical.
+\item \textbf{Juntas 2 e 3 (ombro e cotovelo).} $M_{22}$ varia de 0,029 a 0,081~kg\,m$^2$, e $M_{33}$, de 0,013 a 0,020~kg\,m$^2$. O acoplamento $M_{23}$ chega a 0,030~kg\,m$^2$, maior que o próprio $M_{33}$. Ou seja, acelerar o cotovelo exige torque no ombro, e vice-versa, porque os dois eixos são paralelos e movem o mesmo antebraço. Já os acoplamentos entre a base e o plano do braço, $M_{12}$ e $M_{13}$, ficam abaixo de 0,0044~kg\,m$^2$. Eles vêm só dos produtos de inércia, já que o braço se move em um plano que contém o eixo 1. A gravidade estática é máxima com o braço esticado na horizontal: $|G_2|$ chega a 3,58~N$\cdot$m e $|G_3|$, a 1,03~N$\cdot$m. Por isso, a junta 2 é a mais carregada do robô.
 \item \textbf{Punho (juntas 4 a 6).} Os elos do punho são leves e próximos dos eixos, então a diagonal da matriz de massa é quase só a inércia refletida dos atuadores: $M_{55}\approx0{,}0024$ e $M_{66}\approx0{,}0010$~kg\,m$^2$, praticamente constantes. A gravidade no punho fica abaixo de 0,17~N$\cdot$m.
 \end{itemize}
 
@@ -463,7 +463,7 @@ Além disso, o modelo obtido tem as propriedades gerais da dinâmica de manipula
 
 \begin{itemize}
 \item $M(\mathbf{q})$ é simétrica e definida positiva. Nas poses testadas, os autovalores ficaram entre $1{,}0\times10^{-3}$ e 0,094~kg\,m$^2$. Por isso, a dinâmica direta $\ddot{\mathbf{q}}=M^{-1}(\cdots)$ está sempre bem definida.
-\item Como $\mathbf{H}_1+\mathbf{H}_2$ coincide com o termo obtido pelos símbolos de Christoffel (Tabela~\ref{tab:validacao}), escrevendo $\mathbf{H}_1+\mathbf{H}_2=C(\mathbf{q},\dot{\mathbf{q}})\,\dot{\mathbf{q}}$, a matriz $\dot M-2C$ é antissimétrica. Isso expressa a conservação de energia: os termos centrífugo e de Coriolis não realizam trabalho, o que foi confirmado no teste de movimento livre sem atrito.
+\item Como $\mathbf{H}_1+\mathbf{H}_2$ coincide com o termo obtido pelos símbolos de Christoffel (Tabela~\ref{tab:validacao}), escrevendo $\mathbf{H}_1+\mathbf{H}_2=C(\mathbf{q},\dot{\mathbf{q}})\,\dot{\mathbf{q}}$, a matriz $\dot M-2C$ é antissimétrica. Isso expressa a conservação de energia: os termos centrífugo e de Coriolis não realizam trabalho. A propriedade foi conferida verificando que $\dot{\mathbf{q}}^T\dot M\dot{\mathbf{q}}=2\,\dot{\mathbf{q}}^T(\mathbf{H}_1+\mathbf{H}_2)$, com erro de $3{,}2\times10^{-12}$, e é coerente com o teste de movimento livre sem atrito.
 \item A equação é linear nos parâmetros de massa (massas, primeiros e segundos momentos), embora seja não linear em $\mathbf{q}$ e $\dot{\mathbf{q}}$. É essa propriedade que permite aplicar a incerteza percentual nas massas e inércias do controlador e que, em trabalhos futuros, permitiria identificar esses parâmetros por mínimos quadrados.
 \end{itemize}
 
@@ -487,6 +487,8 @@ $M$ e $G$ pela pseudoinércia contra o método dos Jacobianos do centro de massa
 $\mathbf{H}_1+\mathbf{H}_2$ contra os símbolos de Christoffel de $M(\mathbf{q})$ & $3{,}6\times10^{-12}$ \\
 Movimento livre sem atrito: variação de $E_c+E_p$ em 0,5~s ($E\approx4{,}14$~J) & $1{,}5\times10^{-12}$~J \\
 $M$ simétrica e definida positiva (menor autovalor) & $1{,}0\times10^{-3}$ \\
+$\det J$ contra $-a_2\,r\,(d_4\cos q_3+a_3\sin q_3)\sin q_5$ & $3{,}5\times10^{-18}$ \\
+$\dot{\mathbf{q}}^T(\dot M-2C)\dot{\mathbf{q}}=0$ & $3{,}2\times10^{-12}$ \\
 \hline
 \end{tabular}
 \end{table}
@@ -600,7 +602,7 @@ Arquivo & Função \\
 \texttt{meca500\_workspace.m},\newline \texttt{meca500\_workspace\_janela.m} & Espaço de trabalho (figura do relatório e janela interativa). \\
 \texttt{meca500\_graficos.m},\newline \texttt{meca500\_ver\_graficos.m} & Gráficos do relatório e janela para vê-los. \\
 \texttt{meca500\_simular\_sem\_simulink.m} & Mesma cadeia em MATLAB puro (Runge--Kutta de 4ª ordem), para conferir o Simulink. \\
-\texttt{meca500\_testes.m} & Verificações numéricas da Tabela~\ref{tab:validacao}. \\
+\texttt{meca500\_testes.m} & Verificações numéricas da Tabela~\ref{tab:validacao}, distância às singularidades (Tabela~\ref{tab:sing}), estrutura de $M$ e $\mathbf{G}$ e alcance máximo exato. \\
 \hline
 \end{tabular}
 \end{table}

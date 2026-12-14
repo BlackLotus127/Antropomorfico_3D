@@ -86,7 +86,78 @@ for tipo = [1 2 3 5]
         tipo, nomes{tipo}, okTodos, eV, eW);
     fprintf('   faixa q (graus): %s\n', mat2str(round(rad2deg([qmn qmx]')), 4));
 end
+
+%% 5) Singularidades: det J = -a2 * r * (d4*cos q3 + a3*sin q3) * sin q5
+% (r = distancia do centro do punho ao eixo da junta 1, com sinal)
+a2 = P.dh(2,2); a3 = P.dh(3,2); d4 = P.dh(4,1); d6 = P.dh(6,1);
+q3sing = atan2(-d4, a3);                  % cotovelo: antebraco alinhado ao braco
+eDet = 0;
+for k = 1:200
+    q = P.qmin + (P.qmax - P.qmin).*rand(6,1);
+    [rc, ~] = centro_punho(q, P, d6);
+    prev = -a2*rc*(d4*cos(q(3)) + a3*sin(q(3)))*sin(q(5));
+    eDet = max(eDet, abs(det(meca500_jacobiano(q, zeros(6,1), P)) - prev));
+end
+fprintf('det J = -a2 r (d4 c3 + a3 s3) s5       erro max = %.2e\n', eDet);
+fprintf('Singularidade do cotovelo em q3 = %.1f graus (outra raiz %.1f, fora dos limites)\n', ...
+    rad2deg(q3sing), rad2deg(wrapPi(q3sing + pi)));
+nomes4 = {'plano inclinado', 'elipsoide', 'superficie qualquer', 'esfera A->B', 'reta no plano'};
+fprintf('Distancia as singularidades na trajetoria desejada:\n');
+for tipo = 1:5
+    Pt = meca500_parametros(tipo);
+    S = Pt.tarefa; tt = 0:0.02:(S.tInicio + S.duracao + S.tFinal);
+    qref = Pt.qref0; rMin = inf; cMin = inf; q5Min = inf;
+    for k = 1:numel(tt)
+        qd = meca500_ci(meca500_tarefa(tt(k), Pt), Pt, qref); qref = qd;
+        [~, rh] = centro_punho(qd, Pt, d6);
+        rMin = min(rMin, rh);
+        cMin = min(cMin, abs(wrapPi(qd(3) - q3sing)));
+        q5Min = min(q5Min, abs(wrapPi(qd(5))));
+    end
+    fprintf('   tarefa %d (%-19s): min r = %3.0f mm, min |q3 - q3sing| = %5.1f graus, min |q5| = %5.1f graus\n', ...
+        tipo, nomes4{tipo}, 1000*rMin, rad2deg(cMin), rad2deg(q5Min));
+end
+
+%% 6) Estrutura da dinamica do braco antropomorfico (poses aleatorias)
+N = 5000; R = zeros(N, 10);
+for k = 1:N
+    q = P.qmin + (P.qmax - P.qmin).*rand(6,1);
+    [M, ~, ~, ~, G] = meca500_dinamica(q, zeros(6,1), P);
+    R(k,:) = [M(1,1) M(2,2) M(3,3) M(2,3) max(abs(M(1,2:3))) G(1) G(2) G(3) max(abs(G(4:6))) max(eig(M))];
+end
+fprintf('Dinamica em %d poses aleatorias:\n', N);
+fprintf('   M11 de %.4f a %.4f kg.m2 (razao %.1f)\n', min(R(:,1)), max(R(:,1)), max(R(:,1))/min(R(:,1)));
+fprintf('   M22 de %.4f a %.4f, M33 de %.4f a %.4f, M23 de %.4f a %.4f, max |M12|,|M13| = %.4f\n', ...
+    min(R(:,2)), max(R(:,2)), min(R(:,3)), max(R(:,3)), min(R(:,4)), max(R(:,4)), max(R(:,5)));
+fprintf('   max |G1| = %.1e, max |G2| = %.2f, max |G3| = %.2f, max |G4..6| = %.2f N.m; max eig(M) = %.3f\n', ...
+    max(abs(R(:,6))), max(abs(R(:,7))), max(abs(R(:,8))), max(R(:,9)), max(R(:,10)));
+
+% dM/dt - 2C antissimetrica  <=>  dq'*dM/dt*dq = 2*dq'*(H1 + H2)
+q = [0.3; -0.4; 0.5; 0.7; -0.6; 1.1]; dq = [0.5; -0.3; 0.8; 1; -0.7; 0.4];
+[~, H1, H2] = meca500_dinamica(q, dq, P);
+Mp = (meca500_dinamica(q + 1e-6*dq, 0*dq, P) - meca500_dinamica(q - 1e-6*dq, 0*dq, P))/2e-6;
+fprintf('dq''(dM/dt - 2C)dq = 0 (antissimetria)  erro    = %.2e\n', abs(dq.'*Mp*dq - 2*dq.'*(H1 + H2)));
+
+%% 7) Alcance radial maximo exato (otimizacao dentro dos limites)
+lim = @(u) P.qmin + (P.qmax - P.qmin).*(1 + sin(u))/2;
+alc = @(u) -norm(subsref(meca500_cd(lim(u), P), struct('type', '()', 'subs', {{1:2, 4}})));
+melhor = 0;
+for k = 1:20
+    u = fminsearch(alc, 2*pi*rand(6,1), optimset('Display', 'off', 'MaxFunEvals', 4000, 'MaxIter', 4000));
+    melhor = max(melhor, -alc(u));
+end
+fprintf('Alcance radial maximo da ponta (exato)  = %.0f mm\n', 1000*melhor);
 fprintf('=== fim ===\n');
+end
+
+function [r, rh] = centro_punho(q, P, d6)
+% r : distancia do centro do punho ao eixo 1, com sinal (no plano do braco)
+% rh: a mesma distancia, sem sinal
+[~, T0i] = meca500_cd(q, P);
+T06 = T0i(:,:,7);
+pc = T06(1:3,4) - d6*T06(1:3,3);
+r  = cos(q(1))*pc(1) + sin(q(1))*pc(2);
+rh = hypot(pc(1), pc(2));
 end
 
 function dx = f(x, P)
