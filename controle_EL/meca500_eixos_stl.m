@@ -32,7 +32,7 @@ for k = 1:3
     [Vl, Fl] = letra(letras(k), c, r, u, n, h);
     F = [F; Fl + size(V, 2)];  V = [V, Vl];
     arquivos.(letras(k)) = fullfile(pasta, sprintf('eixo_%s_%s.stl', letras(k), nome));
-    gravar_stl(arquivos.(letras(k)), V, F);
+    meca500_gravar_stl(arquivos.(letras(k)), V, F);
 end
 end
 
@@ -74,16 +74,3 @@ for j = 1:m
 end
 end
 
-function gravar_stl(arquivo, V, F)
-fid = fopen(arquivo, 'w');
-if fid < 0, error('Nao consegui gravar %s', arquivo); end
-fwrite(fid, zeros(1, 80, 'uint8'), 'uint8');
-fwrite(fid, size(F, 1), 'uint32');
-for k = 1:size(F, 1)
-    a = V(:,F(k,1)); b = V(:,F(k,2)); c = V(:,F(k,3));
-    nn = cross(b - a, c - a);  nn = nn/max(norm(nn), eps);
-    fwrite(fid, [nn; a; b; c], 'float32');
-    fwrite(fid, 0, 'uint16');
-end
-fclose(fid);
-end

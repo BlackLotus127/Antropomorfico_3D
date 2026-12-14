@@ -12,6 +12,7 @@ function fig = app_meca500()
 raiz = fileparts(mfilename('fullpath'));
 pasta = fullfile(raiz, 'controle_EL');
 addpath(pasta, raiz);
+meca500_ambiente();   % temporarios do Simulink fora do projeto (essencial no MATLAB Drive)
 
 % A central usa uigridlayout (MATLAB R2018b ou mais novo). Em versao antiga,
 % avisa em vez de quebrar.

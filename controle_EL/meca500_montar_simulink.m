@@ -25,6 +25,7 @@ if nargin < 2, opcoes = struct(); end   % ganhos escolhidos (ver meca500_paramet
 aqui = fileparts(mfilename('fullpath'));
 raiz = fileparts(aqui);
 addpath(aqui, raiz);
+meca500_ambiente();   % temporarios do Simulink fora da pasta do projeto
 
 %% Parametros constantes -> workspace base (unico dado vindo de fora)
 P = meca500_parametros(superficie, 1, opcoes);

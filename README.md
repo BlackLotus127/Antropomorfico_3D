@@ -85,7 +85,11 @@ O nome da pasta não importa para o código: os caminhos são montados a partir 
 
 Requisitos: Simulink, Simscape e Simscape Multibody.
 
-1. Envie a pasta inteira do repositório para o MATLAB Drive, mantendo a estrutura.
+1. Prefira trazer o projeto direto do GitHub, em vez de enviar arquivo por arquivo para o Drive. Pode ser pelo link de abrir no MATLAB Online ou pela Command Window:
+   ```matlab
+   cd('/MATLAB Drive'); gitclone('https://github.com/BlackLotus127/Antropomorfico_3D.git', 'Antropomorfico_3D')
+   ```
+   Para atualizar, use uma pasta **nova** e apague a antiga pelo site do MATLAB Drive. Não sobrescreva arquivos com o MATLAB aberto usando a pasta, porque o MATLAB pode ficar com a versão antiga na memória e dar "Can't open file".
 2. Na Command Window, a partir da pasta `controle_EL`:
 
 ```matlab
@@ -95,6 +99,8 @@ meca500_montar_simulink(1)         % 1 = plano inclinado, 2 = elipsoide, 3 = sup
 out = sim('Meca500_EL_controle');  % ou o botão Run do Simulink
 meca500_graficos(out)              % figuras em controle_EL/figuras (abre as janelas)
 ```
+
+Os arquivos temporários que o Simulink gera a cada simulação (`slprj/`, `*.slxc`) vão para uma pasta temporária do sistema, fora do projeto (`meca500_ambiente`, chamado pela central e por `meca500_montar_simulink`). Assim eles não entram na sincronização do MATLAB Drive, que deixava o navegador de pastas lento ou com "unexpected error". As peças do 3D (`controle_EL/cena/*.stl`) só são regravadas quando mudam.
 
 Na primeira execução, `meca500_montar_simulink` chama `meca500_projeto(0)` para extrair o CAD e gerar o modelo 3D. Isso cria a pasta `Meca500_braco_limpo/`.
 

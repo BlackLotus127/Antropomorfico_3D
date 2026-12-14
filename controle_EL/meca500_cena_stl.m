@@ -36,7 +36,7 @@ manter = [true, sqrt(sum(diff(cam, 1, 2).^2, 1)) > 1e-4];
 cam = cam(:, manter);  R = R(:,:,manter);
 [V, F] = tubo(cam, 0.0015, fechado);
 arquivos.trajetoria = fullfile(pasta, sprintf('trajetoria_tarefa%d.stl', S.tipo));
-gravar_stl(arquivos.trajetoria, para_mundo(V, P), F);
+meca500_gravar_stl(arquivos.trajetoria, para_mundo(V, P), F);
 
 %% Superficie
 switch S.tipo
@@ -58,7 +58,7 @@ switch S.tipo
         return
 end
 arquivos.superficie = fullfile(pasta, sprintf('superficie_tarefa%d.stl', S.tipo));
-gravar_stl(arquivos.superficie, para_mundo(V, P), F);
+meca500_gravar_stl(arquivos.superficie, para_mundo(V, P), F);
 end
 
 function Vw = para_mundo(V, P)
@@ -136,20 +136,6 @@ for j = 1:nf
 end
 end
 
-function gravar_stl(arquivo, V, F)
-% STL binario (formato aceito pelo File Solid do Simscape Multibody).
-fid = fopen(arquivo, 'w');
-if fid < 0, error('Nao consegui gravar %s', arquivo); end
-fwrite(fid, zeros(1, 80, 'uint8'), 'uint8');
-fwrite(fid, size(F, 1), 'uint32');
-for k = 1:size(F, 1)
-    a = V(:, F(k,1));  b = V(:, F(k,2));  c = V(:, F(k,3));
-    nn = cross(b - a, c - a);  nn = nn/max(norm(nn), eps);
-    fwrite(fid, [nn; a; b; c], 'float32');
-    fwrite(fid, 0, 'uint16');
-end
-fclose(fid);
-end
 
 function R = rot_x(a)
 R = [1 0 0; 0 cos(a) -sin(a); 0 sin(a) cos(a)];
