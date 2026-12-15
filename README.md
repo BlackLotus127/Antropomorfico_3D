@@ -31,7 +31,6 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
 | `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |
-| `controle_EL/RELATORIO_ANTROPOMORFICO.md` | Rascunho das deduções (o relatório final será feito por último) |
 
 ## Jeito mais fácil: a central (`app_meca500`)
 

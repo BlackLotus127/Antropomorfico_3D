@@ -5,3 +5,7 @@ controle_EL/figuras/
 controle_EL/Meca500_EL_controle.slx
 *.asv
 controle_EL/ultimo_erro.txt
+octave-workspace
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.toc
