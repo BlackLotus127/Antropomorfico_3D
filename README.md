@@ -39,7 +39,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 
 Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `app_meca500` na Command Window). A janela tem tudo em botões:
 
-1. **Escolha a movimentação:** plano inclinado, elipsoide, superfície qualquer, levar a bolinha do berço A ao B ou reta no plano inclinado. Ali também ficam os ganhos: tempo de acomodação, critério de 2% ou 5%, ζ e incerteza do modelo. Kp e Kd aparecem na hora.
+1. **Escolha a movimentação:** plano inclinado, elipsoide, superfície qualquer, levar a bolinha do berço A ao B ou reta no plano inclinado. Ali também ficam os ganhos: tempo de acomodação, critério de 2% ou 5%, ζ, incerteza do modelo e a lei temporal s(τ) (polinômio de 3ª, 5ª ou 7ª ordem; a 5ª é o padrão). Kp e Kd aparecem na hora.
 2. **Execute na ordem:**
    1. **Ver espaço de trabalho**
    2. **Montar o Simulink**
