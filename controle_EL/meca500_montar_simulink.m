@@ -261,7 +261,7 @@ rotular(blk(IDQ), 1, 'dq');
 rotular(blk(IQ), 1, 'q');
 sub = {
     't', 'Relogio';
-    PT, 'Trajetoria na superficie: x_T = -normal (fura o plano), y_T = tangente, z_T = x_T x y_T';
+    PT, 'Trajetoria na superficie: z_T = -normal, x_T = tangente, y_T = z_T x x_T';
     CI, 'CINEMATICA INVERSA: 0T_T -> q_d';
     VEL, 'dq_d = J^-1 [V; W]';
     ACE, 'ddq_d = J^-1([A; alfa] - dJ dq_d)';
@@ -271,7 +271,7 @@ sub = {
     IDQ, 'ddq -> dq';
     IQ, 'dq -> q';
     CD, 'CINEMATICA DIRETA (D-H): q -> 0T_T obtida';
-    CG, 'Bolinha na ventosa: F = m(g - a), M = r x_T x F -> Qext = J''[F; M]';
+    CG, 'Bolinha na ventosa: F = m(g - a), M = r z_T x F -> Qext = J''[F; M]';
     'q para o CAD', 'q -> 6 juntas do modelo 3D';
     'e = q_d - q', 'Erro de posicao';
     'de = dq_d - dq', 'Erro de velocidade';
@@ -360,39 +360,30 @@ a = get_param(ajuste, 'PortHandles');
 f = get_param(ferramenta, 'PortHandles');
 add_line(modelo, anterior.RConn(1), a.LConn(1), 'autorouting', 'on');
 add_line(modelo, a.RConn(1), f.RConn(1), 'autorouting', 'on');
-% Ponta da ferramenta: face da flange + 80 mm no z dela (eixo da ventosa).
-% O frame deste bloco tem a orientacao da flange no CAD; os eixos de {T}
-% (x_T = eixo da ventosa, y_T = x e z_T = y deste frame, P.R_eixosT) sao
-% desenhados pela triade abaixo ({W}T_T = {W}T_0 * 0T_6 * 6T_T).
+% Referencial da ponta {T}: no CAD, {T} = face da flange + 80 mm no z dela,
+% com a mesma orientacao (conferido com a D-H: {W}T_T = {W}T_0 * 0T_6 * 6T_T).
 tcp = [modelo '/Ponta da ferramenta {T}'];
 add_block('sm_lib/Frames and Transforms/Rigid Transform', tcp, 'Position', pos + [225 90 265 90]);
 set_param(tcp, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
     'TranslationCartesianOffset', '[0 0 80]', 'TranslationCartesianOffsetUnits', 'mm');
 t = get_param(tcp, 'PortHandles');
 add_line(modelo, a.RConn(1), t.LConn(1), 'autorouting', 'on');
-triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50, 'ponta', [0 0 -1], [0 1 0; 0 0 1; 1 0 0]);
+triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50, 'ponta', [0 0 -1]);
 end
 
-function triade(modelo, porta, prefixo, xy, L, nomeSTL, normal, E)
+function triade(modelo, porta, prefixo, xy, L, nomeSTL, normal)
 % Referencial visivel: tres barras coloridas a partir da origem do frame
 % ligado em "porta" (x vermelho, y verde, z azul), de comprimento L [mm],
 % com ponta de seta e a letra X, Y ou Z na ponta de cada uma (STL gerado
 % por meca500_eixos_stl, no plano de normal "normal" do proprio frame).
-% E (opcional): colunas = direcoes dos eixos x, y, z do referencial
-% desenhado, escritas no frame da porta (padrao: os proprios eixos).
-if nargin < 8, E = eye(3); end
 try
-    arqs = meca500_eixos_stl(L, nomeSTL, normal, [], E);
+    arqs = meca500_eixos_stl(L, nomeSTL, normal);
 catch
     arqs = [];
 end
-cores = {'[0.90 0.15 0.15]', '[0.15 0.80 0.25]', '[0.20 0.40 0.95]'};
-nomes = 'xyz';
-eixos = cell(3, 4);
-for k = 1:3
-    e = abs(E(:,k)).';                  % eixos coordenados (permutacao)
-    eixos(k,:) = {nomes(k), 3 + (L - 3)*e, (L/2)*E(:,k).', cores{k}};
-end
+eixos = {'x', [L 3 3], [L/2 0 0], '[0.90 0.15 0.15]';
+         'y', [3 L 3], [0 L/2 0], '[0.15 0.80 0.25]';
+         'z', [3 3 L], [0 0 L/2], '[0.20 0.40 0.95]'};
 for k = 1:3
     yk = xy(2) + 60*(k-1);
     tr = add_block('sm_lib/Frames and Transforms/Rigid Transform', ...
@@ -674,7 +665,7 @@ function c = codigo_planejar()
 c = sprintf([ ...
 'function [T0T, V, W, A, Alfa, s, p_d] = planejar(t, P)\n' ...
 '%% Planejar a tarefa: pose 0T_T, velocidades (V, W) e aceleracoes (A, alfa)\n' ...
-'%% da ponta. Referencial da ferramenta: x = -normal, y = tangente, z = x x y.\n' ...
+'%% da ponta. Referencial da ferramenta: z = -normal, x = tangente, y = z x x.\n' ...
 '[T0T, V, W, A, Alfa, s] = meca500_tarefa(t, P);\n' ...
 'p_d = T0T(1:3,4);\n']);
 end

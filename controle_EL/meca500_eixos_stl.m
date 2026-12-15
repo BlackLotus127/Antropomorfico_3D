@@ -1,4 +1,4 @@
-function arquivos = meca500_eixos_stl(L, nome, normal, pasta, E)
+function arquivos = meca500_eixos_stl(L, nome, normal, pasta)
 % MECA500_EIXOS_STL  Ponta de seta e letra (X, Y, Z) de cada eixo de um
 % referencial, para o 3D (Mechanics Explorer), onde so ha cores.
 %
@@ -11,17 +11,14 @@ function arquivos = meca500_eixos_stl(L, nome, normal, pasta, E)
 % Saida  : struct com os campos x, y, z (caminho completo de cada STL).
 % Coordenadas em metros, no proprio referencial: o solido e preso direto
 % no frame do referencial e acompanha o movimento dele.
-% E      : (opcional) colunas = direcoes dos eixos x, y, z, escritas no
-%          frame onde o solido e preso (padrao eye(3))
-if nargin < 4 || isempty(pasta)
+if nargin < 4
     pasta = fullfile(fileparts(mfilename('fullpath')), 'cena');
 end
-if nargin < 5, E = eye(3); end
 if ~exist(pasta, 'dir'), mkdir(pasta); end
 L = L/1000;
 n = normal(:)/norm(normal);
 h = max(0.009, 0.15*L);          % altura da letra
-eixo = E;
+eixo = eye(3);
 letras = 'xyz';
 for k = 1:3
     e = eixo(:,k);
@@ -29,7 +26,7 @@ for k = 1:3
     [V, F] = cone(L*e, (L + 0.010)*e, 0.0035);
     % letra: no plano de normal n, depois da seta
     u = [0; 0; 1] - n(3)*n;                     % "para cima" = z projetado
-    if norm(u) < 0.3, u = [1; 0; 0] - n(1)*n; end
+    if norm(u) < 0.3, u = eixo(:,1) - n(1)*n; end
     u = u/norm(u);  r = cross(u, n);           % "para a direita"
     c = (L + 0.010 + 0.004 + 0.6*h)*e;          % centro da letra
     [Vl, Fl] = letra(letras(k), c, r, u, n, h);

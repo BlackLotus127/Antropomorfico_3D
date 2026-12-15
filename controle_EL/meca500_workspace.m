@@ -13,7 +13,7 @@ function d = meca500_workspace(superficie, nAmostras, mostrar)
 %       pose inicial; trajetoria colorida pela margem aos limites
 %   (b) vista de cima: alcance maximo e trajetoria
 %   (c) 3D: superficie (ou mesa e bercos), trajetoria e o referencial da
-%       ferramenta em alguns pontos (x = -normal, y = tangente, z = x x y)
+%       ferramenta em alguns pontos (x = tangente, z = -normal, y = z x x)
 %   (d) margem de cada junta aos seus limites ao longo do tempo
 if nargin < 1, superficie = 1; end
 if nargin < 2 || isempty(nAmostras), nAmostras = 40000; end
@@ -105,7 +105,7 @@ lim(3,1) = min(lim(3,1), zMesa - 0.01);
 axis([lim(1,:) lim(2,:) lim(3,:)]);
 xlabel('x_0 [m]'); ylabel('y_0 [m]'); zlabel('z_0 [m]');
 title({'(c) Trajetoria e referencial da ferramenta', ...
-    'x_T = -normal, fura o plano (vermelho), y_T = tangente (verde), z_T = x_T x y_T (azul)'});
+    'x_T = tangente (vermelho), y_T = z_T x x_T (verde), z_T = -normal (azul)'});
 colormap(gca, mapa());  caxis(escala);
 
 %% (d) margem por junta

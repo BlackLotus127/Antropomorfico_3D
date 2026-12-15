@@ -136,14 +136,12 @@ $i$ & $\theta_i$ & $d_i$ [mm] & $a_i$ [mm] & $\alpha_i$ \\
 A pose da flange e a da ponta da ferramenta são
 
 \begin{equation}
-\begin{gathered}
 {}^{0}T_{6}=A_1A_2A_3A_4A_5A_6,\qquad
-{}^{0}T_{T}={}^{0}T_{6}\,{}^{6}T_{T},\\
-{}^{6}T_{T}=\mathrm{Rot}(z,90^\circ)\,\mathrm{Trans}(0,0,80\ \text{mm})\begin{bmatrix}R_p&\mathbf{0}\\ \mathbf{0}^T&1\end{bmatrix},\qquad R_p=\begin{bmatrix}0&1&0\\0&0&1\\1&0&0\end{bmatrix},
-\end{gathered}
+{}^{0}T_{T}={}^{0}T_{6}\,{}^{6}T_{T},\qquad
+{}^{6}T_{T}=\mathrm{Rot}(z,90^\circ)\,\mathrm{Trans}(0,0,80\ \text{mm}),
 \end{equation}
 
-\noindent em que ${}^{6}T_{T}$ descreve a ferramenta a vácuo (ventosa), cuja ponta fica a 80~mm da face da flange. A matriz $R_p$ apenas renomeia os eixos da ponta, de modo que $\mathbf{x}_T$ fique ao longo do eixo da ventosa (o $\mathbf{z}$ da flange) e, portanto, ``fure'' a superfície (ver o referencial da ferramenta, adiante). Ela não muda a posição nem o movimento do robô. A base $\{0\}$ fica no eixo da junta 1 e se relaciona com o referencial do mundo do CAD, $\{W\}$, por ${}^{W}T_{0}=\mathrm{Trans}(-15{,}543\ \text{mm},0,0)\,\mathrm{Rot}(z,-90^\circ)$. Foi verificado que a origem de $\{T\}$ calculada pela D-H coincide com a face da flange do CAD deslocada de 80~mm ao longo do seu eixo $z$. No modelo 3D, $\{0\}$ e $\{T\}$ aparecem como eixos coloridos ($x$ vermelho, $y$ verde, $z$ azul), cada um com uma ponta de seta e a letra X, Y ou Z na extremidade.
+\noindent em que ${}^{6}T_{T}$ descreve a ferramenta a vácuo (ventosa), cuja ponta fica a 80~mm da face da flange. A base $\{0\}$ fica no eixo da junta 1 e se relaciona com o referencial do mundo do CAD, $\{W\}$, por ${}^{W}T_{0}=\mathrm{Trans}(-15{,}543\ \text{mm},0,0)\,\mathrm{Rot}(z,-90^\circ)$. Foi verificado que o referencial $\{T\}$ calculado pela D-H coincide com a face da flange do CAD deslocada de 80~mm ao longo do seu eixo $z$, com a mesma orientação. No modelo 3D, $\{0\}$ e $\{T\}$ aparecem como eixos coloridos ($x$ vermelho, $y$ verde, $z$ azul), cada um com uma ponta de seta e a letra X, Y ou Z na extremidade.
 
 Os limites articulares usados são os do manual do fabricante, apresentados na Tabela~\ref{tab:limites}.
 
@@ -335,12 +333,12 @@ com $A=6$~mm e $k=2\pi/200$~mm$^{-1}$, o que dá uma inclinação máxima de cer
 \textbf{Referencial da ferramenta.} Para que a ferramenta não ataque a superfície de lado, a orientação ${}^{0}R_{T}=[\mathbf{x}_T\ \mathbf{y}_T\ \mathbf{z}_T]$ é montada com três vetores ortogonais ligados à trajetória:
 
 \begin{equation}
-\mathbf{x}_T=-\mathbf{n},\qquad
-\mathbf{y}_T=\frac{\mathbf{t}-(\mathbf{t}\cdot\mathbf{x}_T)\,\mathbf{x}_T}{\left\|\mathbf{t}-(\mathbf{t}\cdot\mathbf{x}_T)\,\mathbf{x}_T\right\|},\qquad
-\mathbf{z}_T=\mathbf{x}_T\times\mathbf{y}_T,
+\mathbf{z}_T=-\mathbf{n},\qquad
+\mathbf{x}_T=\frac{\mathbf{t}-(\mathbf{t}\cdot\mathbf{z}_T)\,\mathbf{z}_T}{\left\|\mathbf{t}-(\mathbf{t}\cdot\mathbf{z}_T)\,\mathbf{z}_T\right\|},\qquad
+\mathbf{y}_T=\mathbf{z}_T\times\mathbf{x}_T,
 \end{equation}
 
-\noindent em que $\mathbf{n}$ é a normal à superfície no ponto e $\mathbf{t}$ é a tangente à trajetória. Assim, $\mathbf{x}_T$ ``fura'' a superfície: ele entra pela normal, ao longo do eixo da ventosa, e num desenho da superfície vista de cima é representado por $\otimes$ (eixo entrando no plano). $\mathbf{y}_T$ é tangente à trajetória e acompanha o movimento, e $\mathbf{z}_T$, também tangente à superfície, completa a base ortonormal dextrógira. As velocidades $\mathbf{V}$ e $\boldsymbol{\Omega}$ do bloco de planejamento foram comparadas com a derivada numérica de ${}^{0}T_{T}(t)$, com erros da ordem de $10^{-8}$ e $10^{-6}$.
+\noindent em que $\mathbf{n}$ é a normal à superfície no ponto e $\mathbf{t}$ é a tangente à trajetória. Assim, $\mathbf{z}_T$ entra na superfície pela normal, $\mathbf{x}_T$ acompanha o movimento e $\mathbf{y}_T$ completa a base ortonormal dextrógira. As velocidades $\mathbf{V}$ e $\boldsymbol{\Omega}$ do bloco de planejamento foram comparadas com a derivada numérica de ${}^{0}T_{T}(t)$, com erros da ordem de $10^{-8}$ e $10^{-6}$.
 
 \subsection{Dinâmica por Euler--Lagrange}
 
@@ -543,13 +541,13 @@ As funções de cinemática e dinâmica foram copiadas para dentro de blocos \te
 
 Como aplicação, o robô leva uma esfera de 25~mm de raio e 30~g de um berço A para um berço B, sobre uma mesa de $500\times400$~mm. Diferentemente de uma versão anterior do trabalho, em que as juntas recebiam ângulos prontos, aqui o ciclo é planejado no espaço cartesiano e passa pela mesma cadeia das superfícies: cinemática inversa, controle por torque computado, dinâmica direta e integradores.
 
-O ciclo tem nove trechos: ir de uma pose de repouso até acima de A, descer, pegar, subir, ir por um arco até acima de B (com 40~mm de elevação extra no meio), descer, soltar, subir e voltar ao repouso. Cada trecho usa um perfil de quinta ordem, com velocidade e aceleração nulas nos pontos de passagem, e as aproximações são verticais, de 50~mm. A ventosa ataca a esfera por cima ($\mathbf{x}_T$ vertical para baixo) e $\mathbf{y}_T$ acompanha a direção radial do braço.
+O ciclo tem nove trechos: ir de uma pose de repouso até acima de A, descer, pegar, subir, ir por um arco até acima de B (com 40~mm de elevação extra no meio), descer, soltar, subir e voltar ao repouso. Cada trecho usa um perfil de quinta ordem, com velocidade e aceleração nulas nos pontos de passagem, e as aproximações são verticais, de 50~mm. A ventosa ataca a esfera por cima ($\mathbf{z}_T$ vertical para baixo) e $\mathbf{x}_T$ acompanha a direção radial do braço.
 
-Enquanto a esfera está presa, ela é tratada como uma massa pontual $m$ no centro $\mathbf{c}=\mathbf{p}+r\,\mathbf{x}_T$, logo abaixo da ponta. A força e o momento que ela aplica na ferramenta são
+Enquanto a esfera está presa, ela é tratada como uma massa pontual $m$ no centro $\mathbf{c}=\mathbf{p}+r\,\mathbf{z}_T$, logo abaixo da ponta. A força e o momento que ela aplica na ferramenta são
 
 \begin{equation}
 \mathbf{F}=m(\mathbf{g}-\mathbf{a}_c),\qquad
-\mathbf{M}=(r\,\mathbf{x}_T)\times\mathbf{F},\qquad
+\mathbf{M}=(r\,\mathbf{z}_T)\times\mathbf{F},\qquad
 \mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M},
 \end{equation}
 
@@ -674,7 +672,7 @@ Tarefa & Grandeza & J1 & J2 & J3 & J4 & J5 & J6 \\
 \end{tabular}
 \end{table}
 
-A junta 6 é a mais rápida nas superfícies (até $231^\circ$/s). Isso acontece porque $\mathbf{y}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno do próprio eixo, $\mathbf{x}_T$, a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada. Na reta, a orientação da ferramenta é constante, e a junta 6 gira só para compensar a rotação da base, que acompanha a ponta ao longo da reta (cerca de $20^\circ$/s nas duas).
+A junta 6 é a mais rápida nas superfícies (até $231^\circ$/s). Isso acontece porque $\mathbf{x}_T$ acompanha a tangente da volta fechada, então a ferramenta gira uma volta inteira em torno de $\mathbf{z}_T$ a cada ciclo. Na tarefa da esfera, a orientação quase não muda e a junta 6 fica praticamente parada. Na reta, a orientação da ferramenta é constante, e a junta 6 gira só para compensar a rotação da base, que acompanha a ponta ao longo da reta (cerca de $20^\circ$/s nas duas).
 
 \subsection{Preponderância dos termos da dinâmica}
 

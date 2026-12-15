@@ -17,9 +17,9 @@ function [T0T, V, W, A, Alfa, s, n] = meca500_tarefa(t, P) %#codegen
 % funcao geometrica (exata), sem depender do estado da simulacao.
 %
 % Referencial da ferramenta (correcao exigida pelo professor):
-%   x_T = -n   ("fura" a superficie: a ventosa ataca pela normal, nao de lado)
-%   y_T = tangente a trajetoria (projetada no plano tangente)
-%   z_T = x_T x y_T  (produto vetorial; base ortonormal destrogira)
+%   z_T = -n   (a ferramenta ataca a superficie pela normal, nao de lado)
+%   x_T = tangente a trajetoria (projetada no plano tangente)
+%   y_T = z_T x x_T  (produto vetorial; base ortonormal destrogira)
 S = P.tarefa;
 if S.tipo == 4
     [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S);
@@ -54,8 +54,8 @@ function [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S)
 % perfil de 5a ordem (velocidade e aceleracao nulas nos pontos). Assim a
 % derivada no tempo e continua ate a aceleracao e as derivadas podem ser
 % obtidas por diferencas centrais no tempo.
-% Referencial da ferramenta: x_T vertical para baixo (ventosa ataca o topo
-% da esfera), y_T radial (acompanha o giro da base), z_T = x_T x y_T.
+% Referencial da ferramenta: z_T vertical para baixo (ventosa ataca o topo
+% da esfera), x_T radial (acompanha o giro da base), y_T = z_T x x_T.
 h = 1e-4;
 [p, R, s] = pose_ciclo(t, S);
 [pm, Rm] = pose_ciclo(t - h, S);
@@ -82,9 +82,9 @@ end
 a = C.pontos(:, k);  b = C.pontos(:, k+1);
 p = (1 - u)*a + u*b + [0; 0; 4*C.arco(k)*u*(1 - u)];
 radial = [p(1); p(2); 0]/sqrt(p(1)^2 + p(2)^2);
-x = [0; 0; -1];
-y = radial;
-z = cross(x, y);
+z = [0; 0; -1];
+x = radial;
+y = cross(z, x);
 R = [x, y, z];
 s = min(max(tau/sum(C.duracoes), 0), 1);
 end
@@ -114,9 +114,9 @@ function [p, R, n] = pose_geometrica(s, S)
 [p2, ~] = ponto_superficie(s + 1e-5, S);
 [p1, ~] = ponto_superficie(s - 1e-5, S);
 tg = p2 - p1;                         % tangente geometrica (nunca nula na volta)
-x = -n;
-y = tg - (tg.'*x)*x;  y = y/norm(y);
-z = cross(x, y);
+z = -n;
+x = tg - (tg.'*z)*z;  x = x/norm(x);
+y = cross(z, x);
 R = [x, y, z];
 end
 
