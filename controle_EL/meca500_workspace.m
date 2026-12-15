@@ -1,4 +1,4 @@
-function d = meca500_workspace(superficie, nAmostras, mostrar)
+function d = meca500_workspace(superficie, nAmostras, mostrar, opcoes)
 % MECA500_WORKSPACE  Espaco de trabalho do Meca500 calculado a partir da
 % geometria D-H e dos limites das juntas, mostrado ANTES de definir a
 % trajetoria (plano v2, secao 4), com a trajetoria escolhida por cima.
@@ -18,7 +18,8 @@ function d = meca500_workspace(superficie, nAmostras, mostrar)
 if nargin < 1, superficie = 1; end
 if nargin < 2 || isempty(nAmostras), nAmostras = 40000; end
 if nargin < 3, mostrar = true; end
-P = meca500_parametros(superficie);
+if nargin < 4, opcoes = struct(); end
+P = meca500_parametros(superficie, 1, opcoes);   % opcoes: pontos da reta (tarefa 5)
 S = P.tarefa;
 zMesa = S.ciclo.mesaCentroW(3) + S.ciclo.mesaDim(3)/2;   % tampo (mesmo z em {W} e {0})
 

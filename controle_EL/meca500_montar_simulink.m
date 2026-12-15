@@ -314,10 +314,14 @@ o = P.ctrl;
 cbCAD = ['try, addpath(fileparts(get_param(bdroot,''FileName'')));' ...
     ' meca500_arquivos_cad(bdroot); catch, end; '];
 set_param(modelo, 'PostLoadFcn', cbCAD);
+extra = '';
+if isfield(opcoes, 'retaUV') && numel(opcoes.retaUV) == 4 && P.tarefa.tipo == 5
+    extra = sprintf(', ''retaUV'', [%.10g %.10g %.10g %.10g]', opcoes.retaUV);   % pontos escolhidos
+end
 set_param(modelo, 'InitFcn', sprintf([cbCAD ' addpath(fileparts(get_param(bdroot,''FileName'')));' ...
     ' P = meca500_parametros(%d, 1, struct(''ts'', %.10g, ''criterio'', %.10g,' ...
-    ' ''zeta'', %.10g, ''incerteza'', %.10g));'], ...
-    P.tarefa.tipo, o.ts, o.criterio, o.zeta, o.incerteza));
+    ' ''zeta'', %.10g, ''incerteza'', %.10g%s));'], ...
+    P.tarefa.tipo, o.ts, o.criterio, o.zeta, o.incerteza, extra));
 % Nenhum bloco chama arquivo .m externo durante a simulacao: o codigo foi
 % copiado para dentro dos blocos (ver fn). O InitFcn so carrega P.
 save_system(modelo, saida);

@@ -5,7 +5,9 @@ function P = meca500_parametros(superficie, usarFerramenta, opcoes)
 %   P = meca500_parametros(2)         % 1 plano, 2 elipsoide, 3 superficie qualquer, 4 ciclo A->B, 5 reta no plano
 %   P = meca500_parametros(1, 1, struct('ts', 0.8, 'criterio', 0.05))
 %       opcoes (todas opcionais): ts [s], criterio (0.02 ou 0.05), zeta,
-%       incerteza (0.1 = modelo do controlador 10% mais pesado)
+%       incerteza (0.1 = modelo do controlador 10% mais pesado),
+%       retaUV = [u1 v1 u2 v2] [m]: ponto 1 e ponto 2 da reta da tarefa 5,
+%       em coordenadas do plano (escolhidos em meca500_escolher_pontos)
 %
 % Este e o unico ponto em que a "interface" passa dados para o Simulink:
 % somente constantes (geometria D-H tirada do CAD, massas, centros de massa,
@@ -113,6 +115,9 @@ P.modelo.Jp    = P.Jp*(1+P.ctrl.incerteza);
 
 %% 4) Tarefa (planejamento, Cap. 5): superficie e trajetoria
 P.tarefa = meca500_tarefa_padrao(superficie);
+if P.tarefa.tipo == 5 && isfield(opcoes, 'retaUV') && numel(opcoes.retaUV) == 4
+    P.tarefa = reta_por_pontos(P.tarefa, opcoes.retaUV);
+end
 
 %% 5) Condicao inicial: pose inicial da trajetoria (+ erro opcional)
 [T0, ~, ~, ~, ~] = meca500_tarefa(0, P);
@@ -185,4 +190,24 @@ function J = pseudoinercia(m, c, Icm)
 Scm = 0.5*trace(Icm)*eye(3) - Icm;
 SO  = Scm + m*(c*c.');
 J = [SO, m*c; m*c.', m];
+end
+
+function S = reta_por_pontos(S, uv)
+% Reta da tarefa 5 entre o ponto 1 e o ponto 2 escolhidos no plano.
+% uv = [u1 v1 u2 v2] [m] nas coordenadas do plano (u ao longo de e1, v ao
+% longo de e2, origem no centro padrao do plano). A reta continua descrita
+% por centro, meio comprimento e direcao (o planejamento nao muda).
+a1 = S.plano.inclinacao;  a2 = S.plano.rolagem;
+Rn = [cos(a1) 0 sin(a1); 0 1 0; -sin(a1) 0 cos(a1)]*[1 0 0; 0 cos(a2) -sin(a2); 0 sin(a2) cos(a2)];
+e1 = Rn(:,1);  e2 = Rn(:,2);
+A = S.centro + uv(1)*e1 + uv(2)*e2;
+B = S.centro + uv(3)*e1 + uv(4)*e2;
+d = [uv(3) - uv(1), uv(4) - uv(2)];
+L = norm(d);
+if L < 1e-6, return, end            % pontos iguais: mantem a reta padrao
+S.centro = (A + B)/2;
+S.reta.meioComprimento = L/2;
+S.reta.direcao = atan2(d(2), d(1));
+S.reta.pontos = [A, B];
+S.raio = max(S.raio, (L/2 + 0.015)/1.5);   % plano desenhado cobre a reta toda
 end

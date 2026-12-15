@@ -122,14 +122,15 @@ lugar(r1, 7, 1);
 bPronto = botao(r1, 'Abrir modelo pronto', [.10 .45 .30], @(~,~) executar('abrir_pronto'), 1, 1);
 bSalvar = botao(r1, 'Salvar como modelo pronto', [.10 .45 .30], @(~,~) executar('salvar_pronto'), 1, 2);
 bAbrir  = botao(r1, 'Abrir diagrama montado', [.18 .24 .34], @(~,~) executar('abrir'), 1, 3);
-r2 = grade(b, [1 4], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
+r2 = grade(b, [1 5], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
 lugar(r2, 8, 1);
 bFig   = botao(r2, 'Ver graficos', [.45 .30 .62], @(~,~) executar('ver_graficos'), 1, 1);
 bTest  = botao(r2, 'Verificar calculos', [.16 .36 .28], @(~,~) executar('testes'), 1, 2);
 bConf  = botao(r2, 'Conferir sem Simulink', [.18 .24 .34], @(~,~) executar('conferir'), 1, 3);
 bDiag  = botao(r2, 'Diagnosticar', [.30 .22 .16], @(~,~) executar('diagnosticar'), 1, 4);
-for h = [bPronto bSalvar bAbrir bFig bTest bConf bDiag], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
-botoes = [bWs bMont bSim bGraf bTudo bPronto bSalvar bAbrir bFig bTest bConf bDiag];
+bPts   = botao(r2, 'Pontos da reta (5)', [.08 .36 .63], @(~,~) executar('pontos'), 1, 5);
+for h = [bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
+botoes = [bWs bMont bSim bGraf bTudo bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts];
 
 % ---- Registro (o que esta acontecendo)
 registro = uitextarea(g, 'Editable', 'off', 'FontName', 'Monospaced', 'FontSize', fs - 2, ...
@@ -139,6 +140,7 @@ lugar(registro, 3, 1);
 
 % Modelo pronto para simular: nome, tarefa e ganhos com que foi montado.
 atual = [];
+retaUV = [];         % ponto 1 e ponto 2 da reta (tarefa 5), escolhidos por clique
 simulouOk = false;   % a ultima simulacao do modelo montado terminou sem erro
 atualizar_descricao();
 atualizar_ganhos();
@@ -158,6 +160,9 @@ atualizar_ganhos();
     function o = opcoes()
         o = struct('ts', spTs.Value, 'criterio', ddCrit.Value, 'zeta', spZeta.Value, ...
             'incerteza', spInc.Value/100);
+        if ddTarefa.Value == 5 && numel(retaUV) == 4
+            o.retaUV = retaUV;     % reta entre os pontos escolhidos no plano
+        end
     end
 
     function atualizar_ganhos()
@@ -179,7 +184,8 @@ atualizar_ganhos();
              'entra na dinamica como carga: F = m(g - a), Qext = J''[F; M].']
             ['Reta de 100 mm sobre o mesmo plano inclinado da tarefa 1, de uma ponta a outra ' ...
              '(perfil de 5a ordem). Como a reta nao curva, a ferramenta nao gira: x = -normal, ' ...
-             'y = direcao da reta, z = x x y, constantes.']};
+             'y = direcao da reta, z = x x y, constantes. Use "Pontos da reta (5)" para escolher ' ...
+             'o ponto 1 e o ponto 2 com o mouse.']};
         lbDesc.Text = textos{ddTarefa.Value};
         atualizar_pronto();
     end
@@ -222,7 +228,7 @@ atualizar_ganhos();
             switch acao
                 case 'workspace'
                     escrever(sprintf('> Espaco de trabalho - tarefa %d (%s)...', tarefa, nomes{tarefa}));
-                    dW = meca500_workspace(tarefa, 15000, false);   % 15 mil amostras: rapido e com borda limpa
+                    dW = meca500_workspace(tarefa, 15000, false, o);   % 15 mil amostras: rapido e com borda limpa
                     escrever(sprintf('  Alcance maximo da ponta: %.0f mm. Margem minima da trajetoria: %.1f graus: %s.', ...
                         1000*dW.alcance, dW.margemMin, dW.situacao));
                     try
@@ -232,7 +238,26 @@ atualizar_ganhos();
                     catch erroJanela
                         % versao antiga do MATLAB: mostra a figura estatica do relatorio
                         escrever(['  (janela interativa indisponivel: ' erroJanela.message ')']);
-                        meca500_workspace(tarefa);
+                        meca500_workspace(tarefa, [], true, o);
+                    end
+                    if tarefa == 5
+                        escrever(['  Tarefa 5: para escolher o ponto 1 e o ponto 2 da reta dentro da regiao ' ...
+                            'alcancavel, use o botao "Pontos da reta (5)".']);
+                    end
+                case 'pontos'
+                    if tarefa ~= 5
+                        escrever('  Escolha primeiro a movimentacao "5 - Reta no plano inclinado".');
+                        return
+                    end
+                    escrever('> Escolha do ponto 1 e do ponto 2 da reta: clique no plano, dentro da regiao verde...');
+                    uv = meca500_escolher_pontos(retaUV);
+                    if isempty(uv)
+                        escrever('  Nada mudou (janela fechada sem confirmar).');
+                    else
+                        retaUV = uv;
+                        [~, msg] = meca500_validar_reta(uv);
+                        escrever(sprintf(['  Ponto 1 = (%.0f, %.0f) mm e ponto 2 = (%.0f, %.0f) mm no plano. %s\n' ...
+                            '  Agora monte (2) e simule (3): o modelo sera montado com esta reta.'], 1000*uv, msg));
                     end
                 case 'montar'
                     montar(tarefa, o);
@@ -313,9 +338,7 @@ atualizar_ganhos();
         [~, linhas] = meca500_arquivos_cad(nome);   % caminhos do CAD na pasta atual
         escrever(linhas);
         dados = load(strrep(arq, '.slx', '.mat'), 'o');
-        evalin('base', sprintf(['P = meca500_parametros(%d, 1, struct(''ts'', %.10g, ''criterio'', %.10g, ' ...
-            '''zeta'', %.10g, ''incerteza'', %.10g));'], tarefa, dados.o.ts, dados.o.criterio, ...
-            dados.o.zeta, dados.o.incerteza));
+        assignin('base', 'P', meca500_parametros(tarefa, 1, dados.o));
         open_system(nome);
         atual = struct('nome', nome, 'tarefa', tarefa, 'o', dados.o);
         simulouOk = true;
