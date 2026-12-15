@@ -317,7 +317,7 @@ Se uma trajetória precisasse passar perto de uma singularidade, $J^{-1}$ produz
 
 \noindent em que $A=S_xJ$ e $\bar{\mathbf{b}}=S_x\mathbf{b}$, com $S_x=\operatorname{diag}(1/L,1/L,1/L,1,1,1)$ e $L=0{,}1$~m. Essa escala torna comparáveis as linhas em metros e em radianos. Os $\sigma_i$, $\mathbf{u}_i$ e $\mathbf{v}_i$ vêm da decomposição em valores singulares $A=U\Sigma V^T$. Sem amortecimento, cada direção é multiplicada por $1/\sigma_i$, que explode quando $\sigma_i\to0$. Com amortecimento, o ganho fica limitado a $1/(2\mu)$, e a parte da tarefa que o robô não consegue fazer aparece como resíduo, em vez de virar velocidade infinita. O amortecimento cresce suavemente com a proximidade da singularidade: $\mu=0$ enquanto o menor valor singular $\sigma_{\min}\geq0{,}10$, $\mu=0{,}05$ quando $\sigma_{\min}\leq0{,}01$, e uma transição cúbica $3s^2-2s^3$ entre esses valores. Longe da singularidade, portanto, o DLS dá exatamente $J^{-1}\mathbf{b}$ (diferença de $2\times10^{-15}$).
 
-A Tabela~\ref{tab:dls} mostra o efeito ao aproximar $q_5$ de zero, pedindo à ponta $V_x=20$~mm/s e $\Omega_z=0{,}5$~rad/s. A inversa exata cresce como $1/\sin q_5$, e o DLS fica limitado. As trajetórias deste trabalho ficam a mais de $42^\circ$ de $q_5=0$ (Tabela~\ref{tab:sing}), e por isso a cadeia do Simulink usa a inversa exata. O DLS fica disponível para trajetórias que passem perto de uma singularidade.
+A Tabela~\ref{tab:dls} mostra o efeito em uma pose parada, ao aproximar $q_5$ de zero e pedir à ponta $V_x=20$~mm/s e $\Omega_z=0{,}5$~rad/s. A inversa exata cresce como $1/\sin q_5$, enquanto o DLS fica limitado.
 
 \begin{table}[H]
 \centering
@@ -335,6 +335,21 @@ $0{,}06^\circ$ & 0,0002 & 0,050 & 1229 & 0,51 \\
 \hline
 \end{tabular}
 \end{table}
+
+\begin{sloppypar}\textbf{Trajetória que passa perto da singularidade.} O DLS é usado na rotina \texttt{meca500\_singularidade\_dls.m}, chamada pelo botão ``Singularidade (DLS)'' da central. Nela a ponta fica parada e a ferramenta gira $50^\circ$ em 2~s, com perfil de quinta ordem, em torno de um eixo perpendicular ao antebraço. A orientação foi inclinada $1^\circ$, de modo que o eixo da ferramenta passa perto do eixo do antebraço sem coincidir com ele. A cinemática diferencial é integrada a cada 1~ms com
+\begin{equation}
+\begin{gathered}
+J\dot{\mathbf{q}}=\begin{bmatrix}\mathbf{V}_d\\ \boldsymbol{\Omega}_d\end{bmatrix}+K\begin{bmatrix}\mathbf{e}_p\\ \mathbf{e}_R\end{bmatrix},\\
+\mathbf{e}_p=\mathbf{p}_d-\mathbf{p},\qquad
+\mathbf{e}_R=\tfrac12\textstyle\sum_{i}\mathbf{r}_i\times\mathbf{r}_{d,i},\qquad K=20~\text{s}^{-1},
+\end{gathered}
+\end{equation}
+\end{sloppypar}
+\noindent em que $\mathbf{r}_i$ e $\mathbf{r}_{d,i}$ são as colunas de $R$ e de $R_d$. A correção $K\mathbf{e}$ traz a ponta de volta para a trajetória. O sistema foi resolvido de duas formas: com a inversa exata $J^{-1}$ e com o DLS. Pela inversa exata, $q_5$ chega a $2{,}1^\circ$ de zero. Para seguir a orientação, $q_4$ e $q_6$ giram quase $180^\circ$ em sentidos opostos em poucos décimos de segundo, e a maior velocidade do punho chega a 21,1~rad/s ($1209^\circ$/s). Com o DLS, $\mu$ cresce perto da singularidade, $q_5$ atravessa o zero e a maior velocidade do punho fica em 4,31~rad/s ($247^\circ$/s), cerca de cinco vezes menor. Em troca, aparece um erro passageiro de 0,94~mm na posição e de $1{,}4^\circ$ na orientação, que a correção $K\mathbf{e}$ desfaz: ao final, o erro de orientação é de $4\times10^{-4}$ graus. Os dois caminhos ficam dentro dos limites das juntas.
+
+% \begin{figure}[H]\centering \includegraphics[width=\textwidth]{controle_EL/figuras/singularidade_dls.png} \caption{Trajetória perto da singularidade do punho: $q_5$, velocidade das juntas 4 e 6, menor valor singular e $\mu$, e erro da ponta com DLS.} \label{fig:dls}\end{figure}
+
+As trajetórias das tarefas 1 a 5 ficam a mais de $42^\circ$ de $q_5=0$ (Tabela~\ref{tab:sing}). Por isso, a cadeia do Simulink usa a inversa exata, e o DLS é reservado para trajetórias que passem perto de uma singularidade, como a desta rotina.
 
 \subsection{Espaço de trabalho}
 
@@ -540,42 +555,10 @@ $M$ simétrica e definida positiva (menor autovalor) & $1{,}0\times10^{-3}$ \\
 $\det J$ contra $-a_2\,r\,(d_4\cos q_3+a_3\sin q_3)\sin q_5$ & $3{,}5\times10^{-18}$ \\
 $\dot{\mathbf{q}}^T(\dot M-2C)\dot{\mathbf{q}}=0$ & $3{,}2\times10^{-12}$ \\
 Ida e volta: dinâmica inversa ($\boldsymbol{\tau}$, com $\mathbf{Q}_{ext}$) e depois direta ($\ddot{\mathbf{q}}$), 200 casos & $6{,}1\times10^{-14}$~rad/s$^2$ \\
-3 GDL: $\det J_v$ contra $a_2\,r\,(d_4\cos q_3+a_3\sin q_3)$ & $2{,}2\times10^{-18}$ \\
-3 GDL: CI de posição (posição reconstruída) & $1{,}5\times10^{-16}$~m \\
-3 GDL: variação de energia em 0,5~s livre ($E\approx4{,}06$~J) & $8\times10^{-9}$~J \\
 DLS longe da singularidade contra $J^{-1}\mathbf{b}$ & $2{,}0\times10^{-15}$ \\
 \hline
 \end{tabular}
 \end{table}
-
-\subsection{Versão de 3 GDL sem pulso}
-
-O mesmo modelo dá a versão de três graus de liberdade, só com o braço RRR. As juntas 4, 5 e 6 são consideradas travadas, e o punho e a ferramenta passam a fazer parte rígida do elo 3 (\texttt{meca500\_sem\_pulso.m}). Com três juntas, o robô controla só a \textbf{posição} de um ponto. A orientação da ferramenta fica determinada pela posição, ${}^{0}R_T={}^{0}R_3(q_1,q_2,q_3)\,{}^{3}R_6\,{}^{6}R_T$, sem possibilidade de escolha. Por isso, nessa versão não é possível manter a ferramenta perpendicular a uma superfície qualquer, e é para isso que o punho existe.
-
-\textbf{Cinemática direta e inversa.} Usam-se as três primeiras linhas da Tabela~\ref{tab:dh} e o deslocamento $d_4$ até o centro do punho, que é o ponto controlado:
-
-\begin{equation}
-\mathbf{p}_c=\begin{bmatrix}r\cos q_1\\ r\sin q_1\\ d_1+s\end{bmatrix},\qquad
-r=a_2s_2+d_4c_{23}+a_3s_{23},\qquad s=a_2c_2-d_4s_{23}+a_3c_{23}.
-\end{equation}
-
-\noindent A inversa é a mesma parte de posição da Seção de cinemática inversa: $q_1$ por $\operatorname{atan2}$, $q_3$ pela equação transcendental $A\cos q_3+B\sin q_3=C$ e $q_2$ pela fórmula do $\operatorname{atan2}$. Em 300 pontos, a posição reconstruída diferiu da original em no máximo $1{,}5\times10^{-16}$~m.
-
-\textbf{Jacobiano e singularidades.} O Jacobiano é $3\times3$, com colunas $\mathbf{z}_{i-1}\times(\mathbf{p}_c-\mathbf{o}_{i-1})$, e
-
-\begin{equation}
-\det J_v=a_2\,r\,\big(d_4\cos q_3+a_3\sin q_3\big)=a_2\,r\,L_*\cos(q_3-\delta).
-\end{equation}
-
-\noindent Sobram só as singularidades de ombro e de cotovelo. A do punho deixa de existir, porque não há punho. A expressão coincidiu com o determinante numérico com erro de $2\times10^{-18}$.
-
-\textbf{Dinâmica.} Com $\dot q_4=\dot q_5=\dot q_6=0$, a energia cinética fica $E_c=\frac12\dot{\mathbf{q}}_a^TM_{aa}\dot{\mathbf{q}}_a$, em que $\mathbf{q}_a=(q_1,q_2,q_3)$ e $M_{aa}$ é o bloco $3\times3$ superior de $M$. Aplicando Euler--Lagrange a esse lagrangiano,
-
-\begin{equation}
-\boldsymbol{\tau}_a=M_{aa}(\mathbf{q})\,\ddot{\mathbf{q}}_a+\mathbf{H}_a(\mathbf{q},\dot{\mathbf{q}}_a)+B_a\dot{\mathbf{q}}_a+\mathbf{G}_a(\mathbf{q}),
-\end{equation}
-
-\noindent em que $\mathbf{H}_a$, $B_a\dot{\mathbf{q}}_a$ e $\mathbf{G}_a$ são as três primeiras linhas dos termos do modelo de 6 GDL, calculados com a velocidade do punho nula. A massa do punho e da ferramenta continua entrando, agora presa ao elo 3. Num movimento livre de 0,5~s sem atrito, a energia total variou $8\times10^{-9}$~J ($E\approx4{,}06$~J), o que confirma o modelo reduzido.
 
 \subsection{Controle por torque computado e ganhos automáticos}
 
@@ -661,7 +644,7 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 \subsection{Interface e arquivos}
 
-A execução é feita pela central \texttt{app\_meca500.m}, com tema escuro e tamanho ajustado à resolução do monitor. Nela se escolhe a movimentação (plano, elipsoide, superfície qualquer, transporte da esfera ou reta no plano) e os parâmetros do controlador. Os botões, na ordem de uso, são: ver o espaço de trabalho, montar o Simulink, simular e gerar os gráficos. Há também botões para salvar e abrir um modelo pronto, ver os gráficos em uma única janela, verificar os cálculos, conferir a mesma cadeia sem o Simulink, diagnosticar a instalação e escolher os pontos da reta da tarefa 5. A Tabela~\ref{tab:arquivos} resume a função de cada arquivo.
+A execução é feita pela central \texttt{app\_meca500.m}, com tema escuro e tamanho ajustado à resolução do monitor. Nela se escolhe a movimentação (plano, elipsoide, superfície qualquer, transporte da esfera ou reta no plano) e os parâmetros do controlador. Os botões, na ordem de uso, são: ver o espaço de trabalho, montar o Simulink, simular e gerar os gráficos. Há também botões para salvar e abrir um modelo pronto, ver os gráficos em uma única janela, verificar os cálculos, conferir a mesma cadeia sem o Simulink, diagnosticar a instalação, escolher os pontos da reta da tarefa 5 e rodar a trajetória que passa perto da singularidade do punho. A Tabela~\ref{tab:arquivos} resume a função de cada arquivo.
 
 \begin{table}[H]
 \centering
@@ -678,7 +661,7 @@ Arquivo & Função \\
 \texttt{meca500\_ci.m} & Cinemática inversa analítica. \\
 \texttt{meca500\_jacobiano.m} & Jacobiano geométrico $J$ e sua derivada $\dot J$. \\
 \texttt{meca500\_dls.m} & Mínimos quadrados amortecidos (DLS) perto de singularidades. \\
-\texttt{meca500\_sem\_pulso.m} & Versão de 3 GDL sem pulso: posição, inversa, $J_v$ e dinâmica. \\
+\texttt{meca500\_singularidade\_dls.m} & Trajetória que passa perto da singularidade do punho, resolvida com a inversa exata e com o DLS. \\
 \texttt{meca500\_dinamica.m} & Euler--Lagrange com pseudoinércia: $M$, $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$. \\
 \texttt{meca500\_ganhos.m} & Ganhos $K_p$ e $K_d$ a partir de $t_s$, do critério e de $\zeta$. \\
 \texttt{meca500\_tarefa.m},\newline \texttt{meca500\_tarefa\_padrao.m} & Superfícies, trajetórias e referencial da ferramenta. \\
@@ -689,7 +672,7 @@ Arquivo & Função \\
 \texttt{meca500\_workspace.m},\newline \texttt{meca500\_workspace\_janela.m} & Espaço de trabalho (figura do relatório e janela interativa). \\
 \texttt{meca500\_graficos.m},\newline \texttt{meca500\_ver\_graficos.m} & Gráficos do relatório e janela para vê-los. \\
 \texttt{meca500\_simular\_sem\_simulink.m} & Mesma cadeia em MATLAB puro (Runge--Kutta de 4ª ordem), para conferir o Simulink. \\
-\texttt{meca500\_testes.m} & Verificações numéricas da Tabela~\ref{tab:validacao}, distância às singularidades (Tabela~\ref{tab:sing}), estrutura de $M$ e $\mathbf{G}$, alcance máximo exato, versão de 3 GDL e DLS (Tabela~\ref{tab:dls}). \\
+\texttt{meca500\_testes.m} & Verificações numéricas da Tabela~\ref{tab:validacao}, distância às singularidades (Tabela~\ref{tab:sing}), estrutura de $M$ e $\mathbf{G}$, alcance máximo exato e DLS (Tabela~\ref{tab:dls}). \\
 \hline
 \end{tabular}
 \end{table}
@@ -897,7 +880,7 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 \section{Conclusão}
 
-Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; a versão de 3 GDL sem pulso; o tratamento de singularidades por mínimos quadrados amortecidos; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
+Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; o tratamento de singularidades por mínimos quadrados amortecidos; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
 
 A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, pelos jacobianos dos centros de massa. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
 

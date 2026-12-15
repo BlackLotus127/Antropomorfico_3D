@@ -122,15 +122,16 @@ lugar(r1, 7, 1);
 bPronto = botao(r1, 'Abrir modelo pronto', [.10 .45 .30], @(~,~) executar('abrir_pronto'), 1, 1);
 bSalvar = botao(r1, 'Salvar como modelo pronto', [.10 .45 .30], @(~,~) executar('salvar_pronto'), 1, 2);
 bAbrir  = botao(r1, 'Abrir diagrama montado', [.18 .24 .34], @(~,~) executar('abrir'), 1, 3);
-r2 = grade(b, [1 5], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
+r2 = grade(b, [1 6], cor.painel);  r2.Padding = [0 0 0 0];  r2.ColumnSpacing = 6;
 lugar(r2, 8, 1);
 bFig   = botao(r2, 'Ver graficos', [.45 .30 .62], @(~,~) executar('ver_graficos'), 1, 1);
 bTest  = botao(r2, 'Verificar calculos', [.16 .36 .28], @(~,~) executar('testes'), 1, 2);
 bConf  = botao(r2, 'Conferir sem Simulink', [.18 .24 .34], @(~,~) executar('conferir'), 1, 3);
 bDiag  = botao(r2, 'Diagnosticar', [.30 .22 .16], @(~,~) executar('diagnosticar'), 1, 4);
 bPts   = botao(r2, 'Pontos da reta (5)', [.08 .36 .63], @(~,~) executar('pontos'), 1, 5);
-for h = [bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
-botoes = [bWs bMont bSim bGraf bTudo bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts];
+bDls   = botao(r2, 'Singularidade (DLS)', [.45 .20 .45], @(~,~) executar('dls'), 1, 6);
+for h = [bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts bDls], h.FontSize = fs - 2; h.FontWeight = 'normal'; end
+botoes = [bWs bMont bSim bGraf bTudo bPronto bSalvar bAbrir bFig bTest bConf bDiag bPts bDls];
 
 % ---- Registro (o que esta acontecendo)
 registro = uitextarea(g, 'Editable', 'off', 'FontName', 'Monospaced', 'FontSize', fs - 2, ...
@@ -279,6 +280,12 @@ atualizar_ganhos();
                     open_system(fullfile(pasta, 'Meca500_EL_controle.slx'));
                 case 'ver_graficos'
                     ver_graficos(tarefa);
+                case 'dls'
+                    escrever(['> Singularidade do punho: a ferramenta gira com a ponta parada e o eixo dela ' ...
+                        'passa perto do antebraco (q5 perto de 0). Comparando inversa exata e DLS...']);
+                    texto = evalc('meca500_singularidade_dls(true);');
+                    escrever(texto);
+                    escrever('  Figura salva em controle_EL/figuras/singularidade_dls.png.');
                 case 'testes'
                     escrever('> Verificando as contas (CI, Jacobiano, energia, Christoffel)...');
                     escrever(evalc('meca500_testes'));

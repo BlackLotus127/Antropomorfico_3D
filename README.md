@@ -16,8 +16,8 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_cd.m`, `meca500_dh_A.m` | Cinemática direta (D-H) |
 | `controle_EL/meca500_ci.m` | Cinemática inversa analítica (`A cosθ + B senθ = C` + punho esférico) |
 | `controle_EL/meca500_jacobiano.m` | Jacobiano geométrico J e sua derivada J̇ |
-| `controle_EL/meca500_dls.m` | Mínimos quadrados amortecidos (DLS) perto de singularidades (fora da cadeia do Simulink) |
-| `controle_EL/meca500_sem_pulso.m` | Versão de 3 GDL sem pulso: posição, inversa, Jacobiano 3x3 e dinâmica |
+| `controle_EL/meca500_dls.m` | Mínimos quadrados amortecidos (DLS) perto de singularidades (usado por `meca500_singularidade_dls`) |
+| `controle_EL/meca500_singularidade_dls.m` | Trajetória que passa perto da singularidade do punho: inversa exata x DLS (botão "Singularidade (DLS)") |
 | `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado (volta ou reta), elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
@@ -57,6 +57,8 @@ Abra `app_meca500.m`, na raiz do repositório, e clique em **Run** (ou digite `a
    - **Ver gráficos**: abre a janela única com os gráficos já salvos da tarefa escolhida (inclui o espaço de trabalho)
    - Verificar cálculos (`meca500_testes`)
    - Conferir sem Simulink (a mesma cadeia em MATLAB puro)
+   - **Pontos da reta (5)**: na tarefa 5, escolhe o ponto 1 e o ponto 2 da reta com o mouse, dentro da região alcançável
+   - **Singularidade (DLS)**: a ferramenta gira com a ponta parada e passa perto de q5 = 0; compara a inversa exata com o DLS e salva `figuras/singularidade_dls.png`
 
 A caixa de baixo mostra o que está acontecendo. Se der erro, a mensagem aparece numa janela para copiar. O tamanho da central se ajusta à resolução do monitor.
 
