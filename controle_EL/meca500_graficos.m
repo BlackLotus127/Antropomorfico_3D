@@ -135,7 +135,7 @@ if isfield(d, 'FM') && any(d.FM(:) ~= 0)
     f = meca500_figura('Carga da bolinha', [1000 600]);
     subplot(3,1,1); plot(t, d.FM(1:3,:), 'LineWidth', 1.3); grid on;
     ylabel('F [N]'); legend('F_x', 'F_y', 'F_z', 'Location', 'northeast');
-    title('Esforco da bolinha na ponta: F = m(g - a), M = r z_T x F  ->  Qext = J^T[F; M]');
+    title('Esforco da bolinha na ponta: F = m(g - a), M = r x_T x F  ->  Qext = J^T[F; M]');
     subplot(3,1,2); plot(t, 1000*d.FM(4:6,:), 'LineWidth', 1.3); grid on;
     ylabel('M [N.mm]'); legend('M_x', 'M_y', 'M_z', 'Location', 'northeast');
     subplot(3,1,3); plot(t, d.Qext, 'LineWidth', 1.2); grid on;

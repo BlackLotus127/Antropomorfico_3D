@@ -40,16 +40,21 @@ P.T_W0 = [ 0 1 0 -0.015543071;
            0 0 0  1];
 
 % Ferramenta a vacuo (ferramenta_vacuo_meca500.step): ponta a 80 mm da face
-% da flange, ao longo do eixo de aproximacao z_6. {T} = {6}*Rz(90)*Tz(80 mm).
+% da flange, ao longo do eixo de aproximacao z_6.
+% Referencial da ponta {T} (pedido do professor: x "furando" o plano):
+%   x_T = eixo da ventosa (= z_6, entra na superficie pela normal)
+%   y_T = tangente a trajetoria,  z_T = x_T x y_T
+% {T} = {6} * Rz(90) * Tz(80 mm) * Rp, com Rp = [0 1 0; 0 0 1; 1 0 0]
+% (Rp so renomeia os eixos: x_T = z, y_T = x, z_T = y do frame da flange).
 P.usarFerramenta = usarFerramenta;
-P.T_6T = [0 -1 0 0;
-          1  0 0 0;
-          0  0 1 0.080*P.usarFerramenta;
-          0  0 0 1];
+P.R_6T_cad = [0 -1 0; 1 0 0; 0 0 1];          % Rz(90): orientacao da flange no CAD
+P.R_eixosT = [0 1 0; 0 0 1; 1 0 0];           % renomeia os eixos da ponta
+P.T_6T = [P.R_6T_cad*P.R_eixosT, [0; 0; 0.080*P.usarFerramenta];
+          0 0 0 1];
 
 % Limites articulares do Meca500 [rad] (manual do fabricante).
 % J6 sem batente mecanico no R4 (giro continuo); aqui limitado a +/-360 graus
-% porque o x da ferramenta acompanha a tangente e da uma volta completa.
+% porque o y da ferramenta acompanha a tangente e da uma volta completa.
 P.qmin = deg2rad([-175; -70; -135; -170; -115; -360]);
 P.qmax = deg2rad([ 175;  90;   70;  170;  115;  360]);
 
@@ -157,7 +162,7 @@ end
 function [m, cm, Icm] = somar_ferramenta(m, cm, Icm, P)
 % Ventosa rigidamente presa ao elo 6 (dados de meca500_percurso_ventosa).
 mt  = 0.091377754;
-R6T = P.T_6T(1:3,1:3);
+R6T = P.R_6T_cad;                              % dados da ventosa no frame do CAD
 ct  = R6T*[0; 0.00117546; 30.700158]/1000;       % CM da ferramenta em {6} [m]
 It  = R6T*diag([2.473295e-5 2.990602e-5 1.194105e-5])*R6T.';
 mi = m(6); ci = cm(:,6);
