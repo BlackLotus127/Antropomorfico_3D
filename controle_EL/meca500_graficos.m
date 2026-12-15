@@ -77,14 +77,17 @@ salvar(f, pastaFiguras, '08_termos_dinamica');
 
 % Preponderancia: valor RMS de cada termo em cada junta
 f = meca500_figura('Preponderancia dos termos', [900 450]);
+% (para t >= 1.5 s, depois do transitorio do erro inicial, como no relatorio)
+apos = t >= 1.5;
+if ~any(apos), apos = true(size(t)); end
 rms = zeros(6, numel(termos));
-for k = 1:numel(termos), rms(:,k) = sqrt(mean(termos{k}.^2, 2)); end
+for k = 1:numel(termos), rms(:,k) = sqrt(mean(termos{k}(:,apos).^2, 2)); end
 bar(rms); set(gca, 'YScale', 'log'); grid on;
 set(gca, 'XTickLabel', nomesJ); ylabel('valor RMS [N.m] (escala log)');
 legend(rot, 'Location', 'eastoutside');
-title('Parcela de cada termo da equacao de Euler-Lagrange');
+title('Parcela de cada termo da equacao de Euler-Lagrange (RMS para t >= 1,5 s)');
 salvar(f, pastaFiguras, '09_preponderancia');
-fprintf('\nValor RMS de cada termo [N.m] (linhas J1..J6):\n');
+fprintf('\nValor RMS de cada termo [N.m], t >= 1.5 s (linhas J1..J6):\n');
 fprintf('%10s %10s %10s %10s %10s\n', 'inercial', 'centrif.', 'Coriolis', 'atrito', 'gravit.');
 fprintf('%10.2e %10.2e %10.2e %10.2e %10.2e\n', rms.');
 
