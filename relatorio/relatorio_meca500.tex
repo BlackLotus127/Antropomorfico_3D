@@ -267,7 +267,7 @@ Com isso, as velocidades e acelerações desejadas das juntas saem das grandezas
 \ddot{\mathbf{q}}_d=J^{-1}\left(\begin{bmatrix}\mathbf{A}\\ \boldsymbol{\alpha}\end{bmatrix}-\dot J\,\dot{\mathbf{q}}_d\right).
 \end{equation}
 
-$J$ e $\dot J$ foram conferidos com derivadas numéricas da cinemática direta, com erros de $5{,}6\times10^{-11}$ e $3{,}2\times10^{-11}$, respectivamente.
+$J$ e $\dot J$ foram conferidos com derivadas numéricas da cinemática direta, com erros de $5{,}6\times10^{-11}$ e $3{,}2\times10^{-11}$, respectivamente. Essa conferência liga a forma geométrica à definição do livro (Cap.~3), em que o Jacobiano é obtido derivando as equações de posição, $[D]=[J][D\theta]$: as rotações diferenciais $\delta_x$, $\delta_y$, $\delta_z$ da mão correspondem a $\boldsymbol{\Omega}\,dt$, e as duas construções dão a mesma matriz.
 
 \subsection{Singularidades}
 
@@ -416,7 +416,7 @@ Ordem & Pico de $T\dot s$ & Pico de $|T^2\ddot s|$ & $T^2\ddot s$ nas pontas & $
 \end{tabular}
 \end{table}
 
-\textbf{Por que a quinta ordem é o padrão.} No torque computado, $\boldsymbol{\tau}=\hat M(\mathbf{q})(\ddot{\mathbf{q}}_d+K_d\dot{\mathbf{e}}+K_p\mathbf{e})+\dots$, a aceleração desejada entra diretamente no torque. Com a terceira ordem, $\ddot s$ salta de 0 para $6/T^2$ no início e no fim de cada trecho, então $\ddot{\mathbf{q}}_d$ e o torque também saltam. Na tarefa 4 isso acontece em todos os oito pontos de passagem, porque o robô para em cada um. Esses degraus de torque têm solavanco infinito e excitam vibrações e a flexibilidade dos redutores em um robô real. A quinta ordem é o menor grau que zera velocidade e aceleração nas duas pontas, então o torque começa e termina em repouso sem degrau. A sétima ordem também zera o solavanco, mas, para o mesmo tempo $T$, exige velocidade 17\% maior e aceleração 30\% maior que a quinta (Tabela~\ref{tab:perfis}), o que aproxima o robô dos limites de velocidade e torque sem ganho visível no seguimento. Por isso a quinta ordem é o compromisso adotado.
+\textbf{Por que a quinta ordem é o padrão.} No torque computado, $\boldsymbol{\tau}=\hat M(\mathbf{q})(\ddot{\mathbf{q}}_d+K_d\dot{\mathbf{e}}+K_p\mathbf{e})+\dots$, a aceleração desejada entra diretamente no torque. Com a terceira ordem, $\ddot s$ salta de 0 para $6/T^2$ no início e no fim de cada trecho, então $\ddot{\mathbf{q}}_d$ e o torque também saltam. Na tarefa 4 isso acontece em todos os oito pontos de passagem, porque o robô para em cada um. Esses degraus de torque têm solavanco infinito e excitam vibrações e a flexibilidade dos redutores em um robô real. A quinta ordem é o menor grau que zera velocidade e aceleração nas duas pontas, então o torque começa e termina em repouso sem degrau. A sétima ordem também zera o solavanco, mas, para o mesmo tempo $T$, exige velocidade 17\% maior e aceleração 30\% maior que a quinta (Tabela~\ref{tab:perfis}), o que aproxima o robô dos limites de velocidade e torque sem ganho visível no seguimento. Por isso a quinta ordem é o compromisso adotado. O livro também apresenta segmentos lineares combinados com parábolas (Seção~5.5.3); eles não foram usados porque, como a terceira ordem, têm aceleração descontínua nas fusões e nas pontas.
 
 \textbf{Conferência das três ordens.} O teste 10 de \texttt{meca500\_testes.m} confere, para cada ordem, as velocidades e acelerações do planejamento contra a derivada numérica da pose e calcula o torque desejado pela dinâmica inversa, com $\dot{\mathbf{q}}_d=J^{-1}[\mathbf{V};\boldsymbol{\Omega}]$ e $\ddot{\mathbf{q}}_d=J^{-1}([\mathbf{A};\boldsymbol{\alpha}]-\dot J\dot{\mathbf{q}}_d)$, como no Simulink. A Tabela~\ref{tab:ordens} mostra o resultado para o plano inclinado e para o transporte da esfera, junto com a simulação em malha fechada da mesma cadeia.
 
@@ -578,7 +578,7 @@ Em forma matricial,
 M(\mathbf{q})\,\ddot{\mathbf{q}}+\mathbf{H}_1(\mathbf{q},\dot{\mathbf{q}})+\mathbf{H}_2(\mathbf{q},\dot{\mathbf{q}})+\mathbf{D}(\dot{\mathbf{q}})+\mathbf{G}(\mathbf{q})=\boldsymbol{\tau}+\mathbf{Q}_{ext},
 \end{equation}
 
-\noindent em que $M_{ij}=D_{ij}+\delta_{ij}I_{i(act)}$, $\mathbf{H}_1$ reúne os termos centrífugos, $\mathbf{H}_2$ os de Coriolis, $\mathbf{D}=B\dot{\mathbf{q}}$ é o atrito viscoso ($B_i=0{,}01$~N\,m\,s/rad, valor estimado) e $\mathbf{G}$ é o termo gravitacional. Um esforço $\mathbf{F}$, $\mathbf{M}$ aplicado na ponta entra como
+\noindent em que $M_{ij}=D_{ij}+\delta_{ij}I_{i(act)}$, $\mathbf{H}_1$ reúne os termos centrífugos, $\mathbf{H}_2$ os de Coriolis, $\mathbf{D}=B\dot{\mathbf{q}}$ é o atrito viscoso ($B_i=0{,}01$~N\,m\,s/rad, valor estimado) e $\mathbf{G}$ é o termo gravitacional. O atrito viscoso não aparece na equação do quadro; ele entra pela função de dissipação de Rayleigh $E_d$, como no resumo de cinemática e dinâmica, e com $B=0$ a equação se reduz exatamente à forma $\tau_i=\sum_jD_{ij}\ddot q_j+I_{i(act)}\ddot q_i+\sum_j\sum_kD_{ijk}\dot q_j\dot q_k+D_i$ do livro. Um esforço $\mathbf{F}$, $\mathbf{M}$ aplicado na ponta entra como
 
 \begin{equation}
 \mathbf{Q}_{ext}=J_L^T\,\mathbf{F}+J_A^T\,\mathbf{M}.
