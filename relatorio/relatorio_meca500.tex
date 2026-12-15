@@ -231,6 +231,14 @@ q_6&=\operatorname{atan2}\!\left(-\frac{r_{32}}{\sin q_5},\frac{r_{31}}{\sin q_5
 \end{aligned}
 \end{equation}
 
+Esse é o mesmo punho do quadro, descrito lá pelas rotações locais $X$--$Y$--$X$, com $x$ ao longo do antebraço. Como $R_x(90^\circ)R_z(q_5)R_x(-90^\circ)=R_y(-q_5)$, tem-se ${}^{3}R_{6}=R_z(q_4)R_y(-q_5)R_z(q_6)$. Mudando o eixo de referência de $z$ para $x$ com a rotação constante $K=R_y(90^\circ)$, obtém-se
+
+\begin{equation}
+K\,{}^{3}R_{6}\,K^{T}=R_x(q_4)\,R_y(-q_5)\,R_x(q_6),
+\end{equation}
+
+\noindent conferido numericamente com erro de $3\times10^{-16}$. Ou seja, as duas descrições diferem só pela escolha do eixo de referência, imposta pela convenção D-H (eixos das juntas em $z$), e pelo sentido positivo da junta 5.
+
 Quando $\sin q_5\approx0$ (singularidade do punho), só a soma $q_4+q_6=\operatorname{atan2}(r_{21},r_{11})$ é definida; nesse caso adota-se $q_5=0$ e mantém-se o $q_4$ da configuração de referência. Para que a trajetória das juntas seja contínua, $q_1$, $q_4$ e $q_6$ são levados ao valor $q+2k\pi$ mais próximo dessa referência. No Simulink, a referência é o $\mathbf{q}$ atual do robô, que sai do integrador, e por isso o bloco não precisa guardar valores de um instante para o outro. Na conferência das trajetórias, a referência é a solução do instante anterior. Ao final, a solução é comparada com os limites da Tabela~\ref{tab:limites}. Em 300 poses aleatórias, aplicar a cinemática direta à solução inversa reconstruiu a pose com erro máximo de $3{,}5\times10^{-15}$.
 
 \textbf{Múltiplas soluções.} Para uma mesma pose da ferramenta, o braço antropomórfico admite em geral até oito configurações. São três escolhas binárias: o ombro para a frente ou para trás ($q_1$ ou $q_1+\pi$), o cotovelo acima ou abaixo (o sinal $\pm$ de $q_3$) e o punho em uma das duas posições equivalentes ($q_5$ ou $-q_5$, com $q_4+\pi$ e $q_6+\pi$). Os limites articulares eliminam parte delas. A implementação usa sempre o mesmo ramo: ombro para a frente, cotovelo acima (o ramo que contém a pose zero) e $q_5>0$. Isso mantém o braço afastado da mesa e evita que a solução salte de um ramo para outro no meio da trajetória, o que causaria um movimento brusco das juntas mesmo com a ponta andando devagar.
@@ -605,7 +613,7 @@ As funções de cinemática e dinâmica foram copiadas para dentro de blocos \te
 
 Como aplicação, o robô leva uma esfera de 25~mm de raio e 30~g de um berço A para um berço B, sobre uma mesa de $500\times400$~mm. Diferentemente de uma versão anterior do trabalho, em que as juntas recebiam ângulos prontos, aqui o ciclo é planejado no espaço cartesiano e passa pela mesma cadeia das superfícies: cinemática inversa, controle por torque computado, dinâmica direta e integradores.
 
-O ciclo tem nove trechos: ir de uma pose de repouso até acima de A, descer, pegar, subir, ir por um arco até acima de B (com 40~mm de elevação extra no meio), descer, soltar, subir e voltar ao repouso. Cada trecho usa um perfil de quinta ordem, com velocidade e aceleração nulas nos pontos de passagem, e as aproximações são verticais, de 50~mm. A ventosa ataca a esfera por cima ($\mathbf{x}_T$ vertical para baixo) e $\mathbf{y}_T$ acompanha a direção radial do braço.
+O ciclo tem nove trechos: ir de uma pose de repouso até acima de A, descer, pegar, subir, ir por um arco até acima de B (com 40~mm de elevação extra no meio), descer, soltar, subir e voltar ao repouso. Cada trecho usa um perfil de quinta ordem, com velocidade e aceleração nulas nos pontos de passagem, e as aproximações são verticais, de 50~mm. A ventosa ataca a esfera por cima ($\mathbf{x}_T$ vertical para baixo, que é a normal do topo da esfera e da mesa, entrando nelas) e $\mathbf{y}_T$ acompanha a direção radial do braço, com $\mathbf{z}_T=\mathbf{x}_T\times\mathbf{y}_T$. Aqui $\mathbf{y}_T$ não é a tangente, porque nas descidas e subidas a trajetória é vertical e a tangente coincide com o próprio $\mathbf{x}_T$, de modo que não define a segunda direção. A direção radial é sempre horizontal e varia suavemente, o que mantém a orientação contínua ao longo de todo o ciclo.
 
 Enquanto a esfera está presa, ela é tratada como uma massa pontual $m$ no centro $\mathbf{c}=\mathbf{p}+r\,\mathbf{x}_T$, logo abaixo da ponta. A força e o momento que ela aplica na ferramenta são
 
