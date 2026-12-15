@@ -147,6 +147,61 @@ for k = 1:20
     melhor = max(melhor, -alc(u));
 end
 fprintf('Alcance radial maximo da ponta (exato)  = %.0f mm\n', 1000*melhor);
+
+%% 8) Ida e volta da dinamica: inversa -> torque -> direta
+% tau = M ddq + H1 + H2 + D + G - Qext;  depois ddq = M \ (tau + Qext - H1 - H2 - D - G)
+eIV = 0;
+for k = 1:200
+    q = P.qmin + (P.qmax - P.qmin).*rand(6,1);
+    dq = 2*randn(6,1); ddq = 5*randn(6,1);
+    [M, H1, H2, D, G] = meca500_dinamica(q, dq, P);
+    Qext = meca500_jacobiano(q, dq, P).'*[randn(3,1); 0.1*randn(3,1)];   % forca e momento na ponta
+    tau = M*ddq + H1 + H2 + D + G - Qext;
+    ddqDir = M\(tau + Qext - H1 - H2 - D - G);
+    eIV = max(eIV, max(abs(ddqDir - ddq)));
+end
+fprintf('Dinamica inversa -> direta (200 casos)  erro max ddq = %.2e rad/s2\n', eIV);
+
+%% 9) Versao de 3 GDL sem pulso (juntas 4..6 travadas, meca500_sem_pulso)
+eDet3 = 0; eCI3 = 0;
+q3sing = atan2(-d4, a3);
+for k = 1:300
+    q = P.qmin + (P.qmax - P.qmin).*rand(6,1);
+    S3 = meca500_sem_pulso(q(1:3), zeros(3,1), P, q(4:6));
+    r3 = cos(q(1))*S3.pc(1) + sin(q(1))*S3.pc(2);
+    eDet3 = max(eDet3, abs(S3.detJv - a2*r3*(d4*cos(q(3)) + a3*sin(q(3)))));
+    Pk = P;  Pk.ramo(2) = sign1(wrapPi(q(3) - q3sing));
+    qa = meca500_sem_pulso('ci', S3.pc, Pk, q);
+    S3b = meca500_sem_pulso(qa, zeros(3,1), Pk, q(4:6));
+    eCI3 = max(eCI3, norm(S3b.pc - S3.pc));
+end
+fprintf('3 GDL: det Jv = a2 r (d4 c3 + a3 s3)     erro max = %.2e\n', eDet3);
+fprintf('3 GDL: CI de posicao (pc reconstruido)  erro max = %.2e m\n', eCI3);
+Pc3 = P; Pc3.B = zeros(6,1); qP = [0.3; 0.8; -0.5];
+x = [0.2; -0.3; 0.4; 0.5; -0.6; 0.7]; dt = 1e-3;
+E0 = energia3(x, Pc3, qP); Emax = 0;
+for k = 1:500       % 0.5 s livre, Runge-Kutta 4
+    k1 = f3(x, Pc3, qP); k2 = f3(x + dt/2*k1, Pc3, qP); k3 = f3(x + dt/2*k2, Pc3, qP); k4 = f3(x + dt*k3, Pc3, qP);
+    x = x + dt/6*(k1 + 2*k2 + 2*k3 + k4);
+    Emax = max(Emax, abs(energia3(x, Pc3, qP) - E0));
+end
+fprintf('3 GDL: conservacao de energia (0.5 s)   |dE|max  = %.2e J (E0 = %.3f J)\n', Emax, E0);
+
+%% 10) DLS perto da singularidade do punho (meca500_dls)
+q = [0.3; -0.4; 0.5; 0.7; -0.6; 1.1];
+J = meca500_jacobiano(q, zeros(6,1), P); b = [0.02; 0; 0; 0; 0; 0.5];
+dqD = meca500_dls(J, b);
+fprintf('DLS longe da singularidade = J\\b       erro max = %.2e\n', max(abs(dqD - J\b)));
+avisos = warning('off', 'all');     % J\b quase singular: o aviso do MATLAB e o proprio ponto do teste
+fprintf('DLS ao aproximar q5 de 0 (pedido: V = 20 mm/s em x0, Omega = 0.5 rad/s em z0):\n');
+for q5 = deg2rad([17 5.7 1.7 0.6 0.06])
+    q(5) = q5;
+    J = meca500_jacobiano(q, zeros(6,1), P);
+    [dqD, info] = meca500_dls(J, b);
+    fprintf('   q5 = %5.2f graus: sigma_min = %.4f, mu = %.3f, max|dq| DLS = %5.2f rad/s, J\\b = %8.1f rad/s\n', ...
+        rad2deg(q5), info.sigmaMin, info.mu, max(abs(dqD)), max(abs(J\b)));
+end
+warning(avisos);
 fprintf('=== fim ===\n');
 end
 
@@ -164,6 +219,16 @@ function dx = f(x, P)
 q = x(1:6); dq = x(7:12);
 [M, H1, H2, D, G] = meca500_dinamica(q, dq, P);
 dx = [dq; M\(-H1 - H2 - D - G)];
+end
+
+function dx = f3(x, P, qP)
+S = meca500_sem_pulso(x(1:3), x(4:6), P, qP);
+dx = [x(4:6); S.M\(-S.H - S.D - S.G)];
+end
+
+function E = energia3(x, P, qP)
+[~, ~, ~, ~, ~, Ec, Ep] = meca500_dinamica([x(1:3); qP], [x(4:6); zeros(3,1)], P);
+E = Ec + Ep;
 end
 
 function E = energia(x, P)

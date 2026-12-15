@@ -16,6 +16,8 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_cd.m`, `meca500_dh_A.m` | Cinemática direta (D-H) |
 | `controle_EL/meca500_ci.m` | Cinemática inversa analítica (`A cosθ + B senθ = C` + punho esférico) |
 | `controle_EL/meca500_jacobiano.m` | Jacobiano geométrico J e sua derivada J̇ |
+| `controle_EL/meca500_dls.m` | Mínimos quadrados amortecidos (DLS) perto de singularidades (fora da cadeia do Simulink) |
+| `controle_EL/meca500_sem_pulso.m` | Versão de 3 GDL sem pulso: posição, inversa, Jacobiano 3x3 e dinâmica |
 | `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado (volta ou reta), elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
@@ -24,6 +26,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_eixos_stl.m` | Setas e letras X, Y, Z dos referenciais {0} e {T} no 3D (cor: x vermelho, y verde, z azul) |
 | `controle_EL/meca500_workspace.m` | Espaço de trabalho (corte radial, vista de cima, 3D com a mesa e margem de cada junta aos limites) com a trajetória sobreposta |
 | `controle_EL/meca500_carga.m` | Peso e inércia da bolinha vistos pelo robô (tarefa 4) |
+| `controle_EL/meca500_escolher_pontos.m`, `meca500_escolher_pontos_registrar.m`, `meca500_validar_reta.m` | Tarefa 5: escolha do ponto 1 e do ponto 2 da reta com o mouse e conferência da reta inteira |
 | `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |
 | `controle_EL/meca500_arquivos_cad.m` | Confere os arquivos STEP do CAD e corrige os caminhos dentro do `.slx` |
 | `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
