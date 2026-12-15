@@ -178,6 +178,48 @@ for q5 = deg2rad([17 5.7 1.7 0.6 0.06])
 end
 warning(avisos);
 fprintf('(trajetoria completa passando perto da singularidade: meca500_singularidade_dls)\n');
+
+%% 10) Lei temporal s(tau): polinomios de 3a, 5a (padrao) e 7a ordem
+% Para cada ordem: V e A do planejamento x derivada numerica da pose, e o
+% torque desejado tau_d = M qdd_d + H1 + H2 + D + G (qd_d, qdd_d pelo
+% Jacobiano, como no Simulink). Nas pontas do movimento a 3a ordem tem
+% aceleracao descontinua, por isso V e A nao sao comparados ali. "salto" = |tau_d| logo depois menos logo
+% antes do inicio do movimento (t = tInicio): so a 3a ordem tem salto,
+% porque nela a aceleracao nao e nula nas pontas.
+fprintf('Lei temporal (picos teoricos: ds*T = 1.5 / 1.875 / 2.1875; |dds|*T^2 = 6 / 5.77 / 7.51):\n');
+for tipo = [1 4]
+    for ordem = [3 5 7]
+        Pt = meca500_parametros(tipo, 1, struct('ordem', ordem));
+        S = Pt.tarefa;  tf = S.tInicio + S.duracao + S.tFinal;
+        tt = [0:0.01:tf, S.tInicio + [-1 1]*1e-7];
+        qref = Pt.qref0;  eV = 0;  eA = 0;  tauMax = 0;  ddqMax = 0;  dqMax = 0;
+        tauSalto = zeros(6, 2);
+        for k = 1:numel(tt)
+            [T, V, W, A, Al] = meca500_tarefa(tt(k), Pt);
+            hh = 1e-5;
+            [Ta, Va] = meca500_tarefa(tt(k) - hh, Pt);  [Tb, Vb] = meca500_tarefa(tt(k) + hh, Pt);
+            if tt(k) > hh && min(abs(tt(k) - S.tInicio - [0 S.duracao])) > 1e-4
+                eV = max(eV, norm((Tb(1:3,4) - Ta(1:3,4))/(2*hh) - V));
+                eA = max(eA, norm((Vb - Va)/(2*hh) - A));
+            end
+            qd = meca500_ci(T, Pt, qref);  qref = qd;
+            J = meca500_jacobiano(qd, zeros(6,1), Pt);
+            dqd = J\[V; W];
+            [~, Jp] = meca500_jacobiano(qd, dqd, Pt);
+            ddqd = J\([A; Al] - Jp*dqd);
+            [M, H1, H2, D, G] = meca500_dinamica(qd, dqd, Pt);
+            tau = M*ddqd + H1 + H2 + D + G;
+            if k > numel(tt) - 2
+                tauSalto(:, k - numel(tt) + 2) = tau;   % logo antes / logo depois de tInicio
+            else
+                tauMax = max(tauMax, max(abs(tau)));  ddqMax = max(ddqMax, max(abs(ddqd)));
+                dqMax = max(dqMax, max(abs(dqd)));
+            end
+        end
+        fprintf('   tarefa %d, %da ordem: erro V = %.1e, erro A = %.1e | max|dq| = %5.2f rad/s, max|ddq| = %6.2f rad/s2, max|tau| = %.3f N.m, salto de tau no inicio = %.4f N.m\n', ...
+            tipo, ordem, eV, eA, dqMax, ddqMax, tauMax, max(abs(tauSalto(:,2) - tauSalto(:,1))));
+    end
+end
 fprintf('=== fim ===\n');
 end
 

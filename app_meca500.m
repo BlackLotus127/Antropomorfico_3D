@@ -66,8 +66,8 @@ corpo.Padding = [0 0 0 0];  corpo.ColumnSpacing = 14;  lugar(corpo, 2, 1);
 p1 = uipanel(corpo, 'Title', '1) ESCOLHA A MOVIMENTACAO', 'ForegroundColor', cor.azul, ...
     'BackgroundColor', cor.painel, 'FontWeight', 'bold', 'FontSize', fs);
 lugar(p1, 1, 1);
-e = grade(p1, [9 2], cor.painel);
-e.RowHeight = {px(30), px(48), px(22), px(30), px(30), px(30), px(30), px(26), 4};
+e = grade(p1, [10 2], cor.painel);
+e.RowHeight = {px(30), px(48), px(22), px(30), px(30), px(30), px(30), px(30), px(26), 4};
 e.ColumnWidth = {'1x', '1x'};  e.Padding = [14 10 14 10];  e.RowSpacing = 6;
 
 tarefas = {'1 - Plano inclinado', '2 - Elipsoide', '3 - Superficie qualquer (ondulada)', ...
@@ -98,8 +98,12 @@ rotulo(e, 'Incerteza do modelo no controlador [%]', 7);
 spInc = uispinner(e, 'Limits', [-50 50], 'Step', 5, 'Value', 0, ...
     'ValueDisplayFormat', '%.0f', 'ValueChangedFcn', @(~,~) atualizar_ganhos());
 lugar(spInc, 7, 2);
+rotulo(e, 'Lei temporal s(tau) (polinomio)', 8);
+ddOrdem = uidropdown(e, 'Items', {'3a ordem', '5a ordem (padrao)', '7a ordem'}, ...
+    'ItemsData', [3 5 7], 'Value', 5);
+lugar(ddOrdem, 8, 2);
 lbGanhos = uilabel(e, 'Text', '', 'FontSize', fs - 1, 'FontColor', [.55 .90 .60]);
-lugar(lbGanhos, 8, [1 2]);
+lugar(lbGanhos, 9, [1 2]);
 
 % ---- Painel 2: botoes na ordem da apresentacao
 p2 = uipanel(corpo, 'Title', '2) EXECUTE NA ORDEM', 'ForegroundColor', [1 .72 .25], ...
@@ -160,7 +164,7 @@ atualizar_ganhos();
 
     function o = opcoes()
         o = struct('ts', spTs.Value, 'criterio', ddCrit.Value, 'zeta', spZeta.Value, ...
-            'incerteza', spInc.Value/100);
+            'incerteza', spInc.Value/100, 'ordem', ddOrdem.Value);
         if ddTarefa.Value == 5 && numel(retaUV) == 4
             o.retaUV = retaUV;     % reta entre os pontos escolhidos no plano
         end
@@ -352,6 +356,7 @@ atualizar_ganhos();
         % mostra na interface os ganhos com que o modelo pronto foi salvo
         spTs.Value = dados.o.ts;  ddCrit.Value = dados.o.criterio;
         spZeta.Value = dados.o.zeta;  spInc.Value = 100*dados.o.incerteza;
+        if isfield(dados.o, 'ordem'), ddOrdem.Value = dados.o.ordem; else, ddOrdem.Value = 5; end
         atualizar_ganhos();
         escrever(sprintf('> Modelo pronto da tarefa %d aberto (%s). Clique em Simular.', tarefa, nome));
     end

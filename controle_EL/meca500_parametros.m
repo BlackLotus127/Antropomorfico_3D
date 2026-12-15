@@ -7,7 +7,8 @@ function P = meca500_parametros(superficie, usarFerramenta, opcoes)
 %       opcoes (todas opcionais): ts [s], criterio (0.02 ou 0.05), zeta,
 %       incerteza (0.1 = modelo do controlador 10% mais pesado),
 %       retaUV = [u1 v1 u2 v2] [m]: ponto 1 e ponto 2 da reta da tarefa 5,
-%       em coordenadas do plano (escolhidos em meca500_escolher_pontos)
+%       em coordenadas do plano (escolhidos em meca500_escolher_pontos),
+%       ordem = 3, 5 (padrao) ou 7: polinomio da lei temporal s(tau)
 %
 % Este e o unico ponto em que a "interface" passa dados para o Simulink:
 % somente constantes (geometria D-H tirada do CAD, massas, centros de massa,
@@ -115,6 +116,9 @@ P.modelo.Jp    = P.Jp*(1+P.ctrl.incerteza);
 
 %% 4) Tarefa (planejamento, Cap. 5): superficie e trajetoria
 P.tarefa = meca500_tarefa_padrao(superficie);
+if isfield(opcoes, 'ordem') && any(opcoes.ordem == [3 5 7])
+    P.tarefa.ordem = opcoes.ordem;
+end
 if P.tarefa.tipo == 5 && isfield(opcoes, 'retaUV') && numel(opcoes.retaUV) == 4
     P.tarefa = reta_por_pontos(P.tarefa, opcoes.retaUV);
 end

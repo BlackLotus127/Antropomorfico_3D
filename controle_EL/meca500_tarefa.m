@@ -8,8 +8,10 @@ function [T0T, V, W, A, Alfa, s, n] = meca500_tarefa(t, P) %#codegen
 %   s    : parametro do percurso;  n : normal da superficie no ponto
 %
 % Percurso x trajetoria: a geometria depende so de s (0..1) e o tempo entra
-% por s(t), um polinomio de 5a ordem com s, ds e dds nulos nas pontas:
-%   s(tau) = 10 tau^3 - 15 tau^4 + 6 tau^5,  tau = (t - tInicio)/duracao
+% por s(t), um polinomio em tau = (t - tInicio)/duracao (S.ordem):
+%   3a ordem: s = 3 tau^2 - 2 tau^3                       (s, ds nulos nas pontas)
+%   5a ordem: s = 10 tau^3 - 15 tau^4 + 6 tau^5           (s, ds, dds nulos) PADRAO
+%   7a ordem: s = 35 tau^4 - 84 tau^5 + 70 tau^6 - 20 tau^7 (s, ds, dds, ddds nulos)
 % Regra da cadeia:
 %   V = p'(s)*ds,        A = p''(s)*ds^2 + p'(s)*dds
 %   W = w(s)*ds,         Alfa = w'(s)*ds^2 + w(s)*dds,  [w]x = R'(s)*R(s)'
@@ -26,7 +28,7 @@ if S.tipo == 4
     n = [0; 0; 1];
     return
 end
-[s, ds, dds] = perfil5(t, S.tInicio, S.duracao);
+[s, ds, dds] = perfil(t, S.tInicio, S.duracao, S.ordem);
 
 [p, R, n] = pose_geometrica(s, S);
 h = 1e-4;
@@ -51,9 +53,9 @@ end
 function [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S)
 % Ciclo de pega e solta A -> B (tarefa 4). A trajetoria e definida no
 % espaco cartesiano por trechos entre pontos de passagem, cada um com
-% perfil de 5a ordem (velocidade e aceleracao nulas nos pontos). Assim a
-% derivada no tempo e continua ate a aceleracao e as derivadas podem ser
-% obtidas por diferencas centrais no tempo.
+% perfil s(tau) de S.ordem (velocidade nula nos pontos; com 5a ou 7a ordem,
+% aceleracao tambem nula). As derivadas sao obtidas por diferencas centrais
+% no tempo.
 % Referencial da ferramenta: x_T vertical para baixo (ventosa ataca o topo
 % da esfera), y_T radial (acompanha o giro da base), z_T = x_T x y_T.
 h = 1e-4;
@@ -78,7 +80,7 @@ while k < nTrechos && tau > t0 + C.duracoes(k)
     t0 = t0 + C.duracoes(k);
     k = k + 1;
 end
-[u, ~, ~] = perfil5(tau, t0, C.duracoes(k));
+[u, ~, ~] = perfil(tau, t0, C.duracoes(k), S.ordem);
 a = C.pontos(:, k);  b = C.pontos(:, k+1);
 p = (1 - u)*a + u*b + [0; 0; 4*C.arco(k)*u*(1 - u)];
 radial = [p(1); p(2); 0]/sqrt(p(1)^2 + p(2)^2);
@@ -95,12 +97,22 @@ Wx = dR*Rc.';
 w = 0.5*[Wx(3,2) - Wx(2,3); Wx(1,3) - Wx(3,1); Wx(2,1) - Wx(1,2)];
 end
 
-function [s, ds, dds] = perfil5(t, t0, T)
+function [s, ds, dds] = perfil(t, t0, T, ordem)
+% Lei temporal s(tau), tau = (t - t0)/T, de 0 a 1 (coeficientes deduzidos no
+% relatorio impondo as condicoes de contorno em tau = 0 e tau = 1).
 tau = (t - t0)/T;
 if tau <= 0
     s = 0; ds = 0; dds = 0;
 elseif tau >= 1
     s = 1; ds = 0; dds = 0;
+elseif ordem == 3
+    s   = 3*tau^2 - 2*tau^3;
+    ds  = (6*tau - 6*tau^2)/T;
+    dds = (6 - 12*tau)/T^2;
+elseif ordem == 7
+    s   = 35*tau^4 - 84*tau^5 + 70*tau^6 - 20*tau^7;
+    ds  = (140*tau^3 - 420*tau^4 + 420*tau^5 - 140*tau^6)/T;
+    dds = (420*tau^2 - 1680*tau^3 + 2100*tau^4 - 840*tau^5)/T^2;
 else
     s   = 10*tau^3 - 15*tau^4 + 6*tau^5;
     ds  = (30*tau^2 - 60*tau^3 + 30*tau^4)/T;

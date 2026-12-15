@@ -16,6 +16,7 @@ S.tipo     = tipo;
 S.tInicio  = 0.5;     % [s] espera inicial (mostra a convergencia do erro inicial)
 S.duracao  = 6.0;     % [s] duracao do percurso
 S.tFinal   = 1.0;     % [s] espera final
+S.ordem    = 5;       % ordem do polinomio s(tau): 3, 5 (padrao) ou 7 (ver meca500_tarefa)
 S.raio     = 0.040;   % [m] raio da volta (no plano / projecao horizontal)
 S.centro   = [0.140; 0.000; 0.060];   % [m] centro da volta
 
