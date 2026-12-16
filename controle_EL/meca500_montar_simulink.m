@@ -90,6 +90,13 @@ end
 %% Cena: mesa (sempre) e, na tarefa 4, bercos A/B e a bolinha
 inserir_cena(modelo, P);
 
+%% Referenciais {1} a {6} da D-H, cada um preso ao seu elo (so visuais)
+try
+    inserir_referenciais_dh(modelo);
+catch ME
+    warning('Referenciais {1}..{6} nao inseridos: %s', ME.message);
+end
+
 %% Blocos da cadeia (abaixo do modelo 3D, organizados em colunas)
 % Os sinais que voltam (q, dq) ou que vao longe (scopes, CAD) usam blocos
 % Goto/From com o nome do sinal: [q], [q_d], [tau_c]... Assim o diagrama
@@ -375,6 +382,62 @@ set_param(tcp, 'RotationMethod', 'None', 'TranslationMethod', 'Cartesian', ...
 t = get_param(tcp, 'PortHandles');
 add_line(modelo, a.RConn(1), t.LConn(1), 'autorouting', 'on');
 triade(modelo, t.RConn(1), 'Eixo {T}', pos(1:2) + [345 90], 50, 'ponta', [0 0 -1], [0 1 0; 0 0 1; 1 0 0]);
+end
+
+function inserir_referenciais_dh(modelo)
+% Desenha os referenciais {1}..{6} da D-H (mesma triade de {0} e {T}),
+% cada um preso ao frame do solido do seu elo no CAD. A transformacao
+% frame do elo -> {k} e constante (nao depende de q): foi obtida de
+% (W T_elo k)^-1 * W T_0 * 0T_k e conferida em 50 poses (variacao < 1e-5 m,
+% arredondamento do CAD). Colunas de R = eixos x, y, z de {k} no frame do elo.
+R = cat(3, [1 0 0; 0 0 1; 0 -1 0], ...            % {1}
+           [0 0 1; 1 0 0; 0 1 0], ...             % {2}
+           [0 -1 0; 1 0 0; 0 0 1], ...            % {3}
+           [1 0 0; 0 0 -1; 0 1 0], ...            % {4}
+           [0 -1 0; 1 0 0; 0 0 1], ...            % {5}
+           [0 1 0; -1 0 0; 0 0 1]);               % {6} (face da flange)
+p = [0 0 0; -15.5431 184.3702 0; -15.5431 222.3702 0; ...
+     0 0 0; -15.5431 222.3702 120.0014; 76.3536 -51.5404 169.5950];   % [mm]
+ref = [modelo '/Segundo ajuste'];
+pos0 = get_param(ref, 'Position');
+for k = 1:6
+    if k == 1
+        origem = ref;                                  % J1 -> Link 1
+    else
+        origem = sprintf('%s/J%d para Link %d', modelo, k, k);
+    end
+    ph = get_param(origem, 'PortHandles');
+    tr = add_block('sm_lib/Frames and Transforms/Rigid Transform', ...
+        sprintf('%s/Elo %d para {%d}', modelo, k, k), ...
+        'Position', [pos0(1)+(k-1)*400 pos0(2)+520 pos0(1)+(k-1)*400+40 pos0(2)+560]);
+    set_param(tr, 'TranslationMethod', 'Cartesian', ...
+        'TranslationCartesianOffset', mat2str(p(k,:), 8), 'TranslationCartesianOffsetUnits', 'mm');
+    [eixo, ang] = eixo_angulo(R(:,:,k));
+    if abs(ang) < 1e-9
+        set_param(tr, 'RotationMethod', 'None');
+    else
+        set_param(tr, 'RotationMethod', 'ArbitraryAxis', 'RotationArbitraryAxis', mat2str(eixo.', 10), ...
+            'RotationAngle', num2str(rad2deg(ang), 12), 'RotationAngleUnits', 'deg');
+    end
+    pt = get_param(tr, 'PortHandles');
+    add_line(modelo, ph.RConn(1), pt.LConn(1), 'autorouting', 'on');
+    triade(modelo, pt.RConn(1), sprintf('Eixo {%d}', k), ...
+        [pos0(1)+(k-1)*400+80 pos0(2)+520], 30, sprintf('dh%d', k), [1 1 1]);
+end
+end
+
+function [e, ang] = eixo_angulo(R)
+% Eixo e angulo da rotacao R (para o Rigid Transform, metodo ArbitraryAxis).
+ang = acos(max(-1, min(1, (trace(R) - 1)/2)));
+if ang < 1e-9
+    e = [0; 0; 1];
+elseif abs(ang - pi) < 1e-6
+    [~, i] = max(diag(R));
+    e = R(:,i) + eye(3)*[i==1; i==2; i==3];
+    e = e/norm(e);
+else
+    e = [R(3,2) - R(2,3); R(1,3) - R(3,1); R(2,1) - R(1,2)]/(2*sin(ang));
+end
 end
 
 function triade(modelo, porta, prefixo, xy, L, nomeSTL, normal, E)
