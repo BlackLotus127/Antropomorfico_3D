@@ -31,6 +31,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_tela.m`, `meca500_figura.m` | Tamanho das janelas e figuras de acordo com o monitor |
 | `controle_EL/meca500_arquivos_cad.m` | Confere os arquivos STEP do CAD e corrige os caminhos dentro do `.slx` |
 | `controle_EL/meca500_montar_simulink.m` | Monta `Meca500_EL_controle.slx` com toda a cadeia e o modelo 3D. O código de cinemática e dinâmica é **copiado para dentro** dos blocos MATLAB Function, então o `.slx` roda sozinho; de fora vem só a struct `P` de constantes |
+| `controle_EL/meca500_preparar_apresentacao.m` | Antes de apresentar: monta, salva como modelo pronto e simula uma vez cada tarefa (1 a 5), para que na hora a simulação comece em poucos segundos |
 | `controle_EL/meca500_ver_graficos.m` | Janela única para ver os gráficos salvos, um por vez |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
