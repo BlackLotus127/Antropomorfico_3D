@@ -316,6 +316,15 @@ S = P.tarefa;
 set_param(modelo, 'StopTime', num2str(S.tInicio + S.duracao + S.tFinal), ...
     'Solver', 'ode15s', 'RelTol', '1e-5', 'AbsTol', '1e-7', 'MaxStep', '5e-3', ...
     'ReturnWorkspaceOutputs', 'on');
+% Ritmo da simulacao (Simulation Pacing): o solver de passo variavel avanca
+% rapido nos trechos faceis e devagar nos dificeis, e a animacao 3D ao vivo
+% fica aos trancos. Com o ritmo limitado ao tempo real (1 s simulado por
+% 1 s de relogio), a animacao fica continua. So afeta o ritmo, nao os
+% resultados. Se o computador nao der conta do tempo real, nao muda nada.
+try
+    set_param(modelo, 'EnablePacing', 'on', 'PacingRate', 1);
+catch
+end
 % Ao abrir/rodar: pasta no path e P no workspace (se ainda nao existir).
 % O InitFcn recria P com a mesma tarefa e os mesmos ganhos usados na montagem,
 % mesmo que o modelo seja aberto direto (sem rodar este script antes).
