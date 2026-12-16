@@ -363,7 +363,7 @@ J\dot{\mathbf{q}}=\begin{bmatrix}\mathbf{V}_d\\ \boldsymbol{\Omega}_d\end{bmatri
 \end{sloppypar}
 \noindent em que $\mathbf{r}_i$ e $\mathbf{r}_{d,i}$ são as colunas de $R$ e de $R_d$. A correção $K\mathbf{e}$ traz a ponta de volta para a trajetória. O sistema foi resolvido de duas formas: com a inversa exata $J^{-1}$ e com o DLS. Pela inversa exata, $q_5$ chega a $2{,}1^\circ$ de zero. Para seguir a orientação, $q_4$ e $q_6$ giram quase $180^\circ$ em sentidos opostos em poucos décimos de segundo, e a maior velocidade do punho chega a 21,1~rad/s ($1209^\circ$/s). Com o DLS, $\mu$ cresce perto da singularidade, $q_5$ atravessa o zero e a maior velocidade do punho fica em 4,31~rad/s ($247^\circ$/s), cerca de cinco vezes menor. Em troca, aparece um erro passageiro de 0,94~mm na posição e de $1{,}4^\circ$ na orientação, que a correção $K\mathbf{e}$ desfaz: ao final, o erro de orientação é de $4\times10^{-4}$ graus. Os dois caminhos ficam dentro dos limites das juntas.
 
-% \begin{figure}[H]\centering \includegraphics[width=\textwidth]{controle_EL/figuras/singularidade_dls.png} \caption{Trajetória perto da singularidade do punho: $q_5$, velocidade das juntas 4 e 6, menor valor singular e $\mu$, e erro da ponta com DLS.} \label{fig:dls}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{Figuras/meca500/singularidade_dls.png} \caption{Trajetória perto da singularidade do punho: $q_5$, velocidade das juntas 4 e 6, menor valor singular e $\mu$, e erro da ponta com DLS.} \label{fig:dls}\end{figure}
 
 As trajetórias das tarefas 1 a 5 ficam a mais de $42^\circ$ de $q_5=0$ (Tabela~\ref{tab:sing}). Por isso, a cadeia do Simulink usa a inversa exata, e o DLS é reservado para trajetórias que passem perto de uma singularidade, como a desta rotina.
 
@@ -375,7 +375,7 @@ Para a figura do relatório, o espaço de trabalho é mostrado em quatro vistas:
 
 Além da figura, há uma janela interativa no mesmo estilo do aplicativo de cinemática. Ela mostra a casca 3D do espaço de trabalho e o corte por um plano $XY$, $XZ$ ou $YZ$ em um nível escolhido, ou a projeção nesse plano. As amostras são separadas em três classes: boa margem posicional (juntas 1 a 3 a pelo menos $15^\circ$ do limite), margem baixa e abaixo do tampo da mesa.
 
-% \begin{figure}[H]\centering \includegraphics[width=\textwidth]{Figuras/meca500/tarefa1/00_workspace.png} \caption{Espaço de trabalho do Meca500 com a trajetória sobre o plano inclinado.} \label{fig:meca_ws}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{Figuras/meca500/tarefa1/00_workspace.png} \caption{Espaço de trabalho do Meca500 com a trajetória sobre o plano inclinado.} \label{fig:meca_ws}\end{figure}
 
 \subsection{Planejamento da trajetória e referencial da ferramenta}
 
@@ -484,6 +484,8 @@ com $A=6$~mm e $k=2\pi/200$~mm$^{-1}$, o que dá uma inclinação máxima de cer
 \end{equation}
 
 \noindent em que $\mathbf{n}$ é a normal à superfície no ponto e $\mathbf{t}$ é a tangente à trajetória. Assim, $\mathbf{x}_T$ ``fura'' a superfície: ele entra pela normal, ao longo do eixo da ventosa, e num desenho da superfície vista de cima é representado por $\otimes$ (eixo entrando no plano). $\mathbf{y}_T$ é tangente à trajetória e acompanha o movimento, e $\mathbf{z}_T$, também tangente à superfície, completa a base ortonormal dextrógira. As velocidades $\mathbf{V}$ e $\boldsymbol{\Omega}$ do bloco de planejamento foram comparadas com a derivada numérica de ${}^{0}T_{T}(t)$, com erros da ordem de $10^{-8}$ e $10^{-6}$.
+
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/modelo3d_tarefa3.png} \caption{Modelo 3D no Simulink durante a tarefa 3 (superfície qualquer): na ponta, $\mathbf{x}_T$ (vermelho) entra na superfície, $\mathbf{y}_T$ (verde) é tangente à trajetória e $\mathbf{z}_T$ (azul) completa o referencial; na base, o referencial $\{0\}$, com $\mathbf{z}_0$ ao longo do eixo da junta 1, dentro do corpo do robô.} \label{fig:modelo3d}\end{figure}
 
 \textbf{Por que $\mathbf{x}_T$ e não $\mathbf{z}_T$ como eixo de aproximação.} Em boa parte da literatura, e no resumo de cinemática e dinâmica usado na disciplina, o eixo de aproximação do efetuador é o $\mathbf{z}_E$ (convenção $\mathbf{n}$--$\mathbf{s}$--$\mathbf{a}$, em que $\mathbf{a}$ é a direção de aproximação). Neste trabalho foi adotado $\mathbf{x}_T$ ao longo da normal, entrando na superfície, por pedido explícito do professor na apresentação (``o $x$ tem que estar furando a folha''). As duas escolhas são equivalentes do ponto de vista da cinemática: o próprio resumo observa que, se o eixo físico de aproximação for outro, basta incorporar a rotação de montagem na transformação ${}^{6}T_{E}$ da ferramenta. É exatamente esse o papel de $R_p$ em ${}^{6}T_{T}$: com $\mathrm{Rot}(z,90^\circ)\,R_p$, resulta $\mathbf{x}_T=\mathbf{z}_6$ (o eixo da ventosa), $\mathbf{y}_T=\mathbf{y}_6$ e $\mathbf{z}_T=-\mathbf{x}_6$. Na cinemática inversa, a pose da flange é recuperada por ${}^{0}T_{6}={}^{0}T_{T}\,({}^{6}T_{T})^{-1}$ e o centro do punho continua sendo $\mathbf{p}_c=\mathbf{p}_6-d_6\,\mathbf{z}_6$, de forma que nenhuma equação do robô muda. Só muda o nome dado aos eixos da ponta, que é o que aparece no desenho do referencial $\{T\}$ na animação.
 
@@ -729,10 +731,10 @@ Enquanto a esfera está presa, ela é tratada como uma massa pontual $m$ no cent
 
 \textbf{Resultados.} A esfera fica presa de $t=3{,}30$~s a $t=8{,}39$~s, e o ciclo completo dura 12,2~s. O maior módulo da força aplicada pela esfera é de 0{,}303~N, pouco acima do peso ($0{,}030\times9{,}81=0{,}294$~N), por causa das acelerações verticais das subidas e descidas. O esforço externo entra principalmente nas juntas 2 e 3, com valores RMS de 0{,}0256 e 0{,}0229~N$\cdot$m em $\mathbf{Q}_{ext}$, que ficam pequenos perto da gravidade do próprio braço. Como o controlador compensa $\mathbf{Q}_{ext}$, pegar e soltar a esfera não deixa marca visível no erro: depois de 1,5~s, o maior erro de junta é de $2{,}02\times10^{-8}$~rad (Tabela~\ref{tab:erros}). A Tabela~\ref{tab:rms4} mostra a preponderância dos termos nesse ciclo.
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa4/10_caminho.png} \caption{Caminho da ponta no ciclo A $\rightarrow$ B, desejado e obtido.} \label{fig:t4_caminho}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa4/14_carga_bolinha.png} \caption{Força da esfera na ferramenta e esforço $\mathbf{Q}_{ext}$ nas juntas.} \label{fig:t4_carga_bolinha}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa4/04_erro_q.png} \caption{Erros de posição angular no ciclo A $\rightarrow$ B.} \label{fig:t4_erro_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa4/09_preponderancia.png} \caption{Valor RMS de cada termo no ciclo A $\rightarrow$ B.} \label{fig:t4_preponderancia}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa4/10_caminho.png} \caption{Caminho da ponta no ciclo A $\rightarrow$ B, desejado e obtido.} \label{fig:t4_caminho}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa4/14_carga_bolinha.png} \caption{Força da esfera na ferramenta e esforço $\mathbf{Q}_{ext}$ nas juntas.} \label{fig:t4_carga_bolinha}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa4/04_erro_q.png} \caption{Erros de posição angular no ciclo A $\rightarrow$ B.} \label{fig:t4_erro_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa4/09_preponderancia.png} \caption{Valor RMS de cada termo no ciclo A $\rightarrow$ B.} \label{fig:t4_preponderancia}\end{figure}
 
 \begin{table}[H]
 \centering
@@ -790,9 +792,9 @@ Arquivo & Função \\
 
 \section{Resultados}
 
-Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{controle\_EL/figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório estão comentadas no código e serão incluídas depois.
+Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{controle\_EL/figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório mostram os principais desses gráficos.
 
-Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital.
+Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital. Os gráficos foram desenhados a partir dessa mesma simulação. Nos gráficos de orientação da ponta, os ângulos são roll--pitch--yaw (Z--Y--X); na tarefa 4, em que $\mathbf{x}_T$ fica vertical, o pitch vale $90^\circ$, singularidade dessa representação, e por isso \texttt{meca500\_graficos.m} passa automaticamente para os ângulos Z--Y--Z, que nessa orientação são bem definidos.
 
 \subsection{Convergência e erro de seguimento}
 
@@ -816,7 +818,7 @@ Tarefa & \begin{tabular}[c]{@{}c@{}}Erro inicial\\ da ponta (mm)\end{tabular} & 
 \end{tabular}
 \end{table}
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa1/13_ganhos.png} \caption{Resposta do erro com os ganhos calculados ($t_s=0{,}5$~s, critério de 2\%, $\zeta=1$).} \label{fig:t1_ganhos}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa1/13_ganhos.png} \caption{Resposta do erro com os ganhos calculados ($t_s=0{,}5$~s, critério de 2\%, $\zeta=1$).} \label{fig:t1_ganhos}\end{figure}
 
 \subsection{Torques e velocidades nas juntas}
 
@@ -869,14 +871,14 @@ Assim, o torque nas juntas do ombro e do cotovelo é praticamente o necessário 
 
 O caminho obtido da ponta coincide com o desejado. O erro inicial de 8{,}45~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $3{,}44\times10^{-8}$~rad, e o da ponta, de $3{,}66\times10^{-9}$~m. A Tabela~\ref{tab:rms1} mostra o peso de cada termo da dinâmica.
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa1/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 1.} \label{fig:t1_caminho}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 1.} \label{fig:t1_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/04_erro_q.png} \caption{Erros de posição angular --- tarefa 1.} \label{fig:t1_erro_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 1.} \label{fig:t1_torque}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 1.} \label{fig:t1_termos_dinamica}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa1/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 1.} \label{fig:t1_preponderancia}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 1.} \label{fig:t1_ponta_xyz_rpy}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa1/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 1.} \label{fig:t1_erro_ponta}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa1/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 1.} \label{fig:t1_caminho}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 1.} \label{fig:t1_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/04_erro_q.png} \caption{Erros de posição angular --- tarefa 1.} \label{fig:t1_erro_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 1.} \label{fig:t1_torque}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 1.} \label{fig:t1_termos_dinamica}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa1/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 1.} \label{fig:t1_preponderancia}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 1.} \label{fig:t1_ponta_xyz_rpy}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa1/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 1.} \label{fig:t1_erro_ponta}\end{figure}
 
 \begin{table}[H]
 \centering
@@ -900,14 +902,14 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}63~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $9{,}97\times10^{-8}$~rad, e o da ponta, de $3{,}49\times10^{-9}$~m. A Tabela~\ref{tab:rms2} mostra o peso de cada termo da dinâmica.
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa2/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 2.} \label{fig:t2_caminho}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 2.} \label{fig:t2_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/04_erro_q.png} \caption{Erros de posição angular --- tarefa 2.} \label{fig:t2_erro_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 2.} \label{fig:t2_torque}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 2.} \label{fig:t2_termos_dinamica}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa2/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 2.} \label{fig:t2_preponderancia}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 2.} \label{fig:t2_ponta_xyz_rpy}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa2/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 2.} \label{fig:t2_erro_ponta}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa2/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 2.} \label{fig:t2_caminho}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 2.} \label{fig:t2_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/04_erro_q.png} \caption{Erros de posição angular --- tarefa 2.} \label{fig:t2_erro_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 2.} \label{fig:t2_torque}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 2.} \label{fig:t2_termos_dinamica}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa2/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 2.} \label{fig:t2_preponderancia}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 2.} \label{fig:t2_ponta_xyz_rpy}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa2/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 2.} \label{fig:t2_erro_ponta}\end{figure}
 
 \begin{table}[H]
 \centering
@@ -931,14 +933,14 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 O caminho obtido da ponta coincide com o desejado. O erro inicial de 7{,}79~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $4{,}83\times10^{-8}$~rad, e o da ponta, de $3{,}50\times10^{-9}$~m. A Tabela~\ref{tab:rms3} mostra o peso de cada termo da dinâmica.
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa3/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 3.} \label{fig:t3_caminho}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 3.} \label{fig:t3_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/04_erro_q.png} \caption{Erros de posição angular --- tarefa 3.} \label{fig:t3_erro_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 3.} \label{fig:t3_torque}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 3.} \label{fig:t3_termos_dinamica}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa3/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 3.} \label{fig:t3_preponderancia}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 3.} \label{fig:t3_ponta_xyz_rpy}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa3/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 3.} \label{fig:t3_erro_ponta}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa3/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 3.} \label{fig:t3_caminho}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 3.} \label{fig:t3_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/04_erro_q.png} \caption{Erros de posição angular --- tarefa 3.} \label{fig:t3_erro_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 3.} \label{fig:t3_torque}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 3.} \label{fig:t3_termos_dinamica}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa3/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 3.} \label{fig:t3_preponderancia}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 3.} \label{fig:t3_ponta_xyz_rpy}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa3/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 3.} \label{fig:t3_erro_ponta}\end{figure}
 
 \begin{table}[H]
 \centering
@@ -962,14 +964,14 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 A ponta percorre a reta de 100~mm sobre o plano com a orientação fixa, e o caminho obtido coincide com o desejado. O erro inicial de 7{,}64~mm na ponta desaparece no primeiro meio segundo e, depois de 1,5~s, o maior erro de junta é de $6{,}17\times10^{-8}$~rad, e o da ponta, de $3{,}55\times10^{-9}$~m. Como a velocidade máxima da ponta é baixa (31~mm/s) e a orientação não muda, os termos inercial, centrífugo e de Coriolis ficam ainda menores que nas voltas, e a gravidade responde por quase todo o torque (Tabela~\ref{tab:rms5}).
 
-% \begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa5/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 5.} \label{fig:t5_caminho}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 5.} \label{fig:t5_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/04_erro_q.png} \caption{Erros de posição angular --- tarefa 5.} \label{fig:t5_erro_q}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 5.} \label{fig:t5_torque}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 5.} \label{fig:t5_termos_dinamica}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa5/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 5.} \label{fig:t5_preponderancia}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 5.} \label{fig:t5_ponta_xyz_rpy}\end{figure}
-% \begin{figure}[H]\centering \includegraphics[width=1\textwidth]{Figuras/meca500/tarefa5/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 5.} \label{fig:t5_erro_ponta}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.7\textwidth]{Figuras/meca500/tarefa5/10_caminho.png} \caption{Caminho da ponta em $\{0\}$, desejado e obtido --- tarefa 5.} \label{fig:t5_caminho}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/01_q.png} \caption{Posições angulares desejadas e obtidas --- tarefa 5.} \label{fig:t5_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/04_erro_q.png} \caption{Erros de posição angular --- tarefa 5.} \label{fig:t5_erro_q}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/07_torque.png} \caption{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 5.} \label{fig:t5_torque}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/08_termos_dinamica.png} \caption{Termos da equação de Euler--Lagrange em cada junta --- tarefa 5.} \label{fig:t5_termos_dinamica}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.85\textwidth]{Figuras/meca500/tarefa5/09_preponderancia.png} \caption{Valor RMS de cada termo (escala logarítmica) --- tarefa 5.} \label{fig:t5_preponderancia}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/11_ponta_xyz_rpy.png} \caption{Deslocamentos e ângulos da ponta, desejados e obtidos --- tarefa 5.} \label{fig:t5_ponta_xyz_rpy}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=0.8\textwidth]{Figuras/meca500/tarefa5/12_erro_ponta.png} \caption{Erro de posição e de orientação da ponta --- tarefa 5.} \label{fig:t5_erro_ponta}\end{figure}
 
 \begin{table}[H]
 \centering

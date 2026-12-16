@@ -109,9 +109,22 @@ for k = 1:nt
     X(:,k)  = [T(1:3,4);  rpy(T(1:3,1:3))];
     Eo(:,k) = 0.5*(cross(T(1:3,1), Td(1:3,1)) + cross(T(1:3,2), Td(1:3,2)) + cross(T(1:3,3), Td(1:3,3)));
 end
+% Com a ferramenta vertical (tarefa 4: x_T para baixo) o pitch fica em 90 graus,
+% singularidade dos angulos RPY (roll e yaw deixam de ser definidos). Nesse
+% caso a orientacao e mostrada pelos angulos Z-Y-Z, que la nao sao singulares.
+zyz = any(abs(Xd(5,:)) > deg2rad(80));
+if zyz
+    for k = 1:nt
+        Td = meca500_cd(d.qd(:,k), Pc);  T = meca500_cd(d.q(:,k), Pc);
+        Xd(4:6,k) = ang_zyz(Td(1:3,1:3));  X(4:6,k) = ang_zyz(T(1:3,1:3));
+    end
+end
 Xd(4:6,:) = unwrap(Xd(4:6,:), [], 2)*180/pi;  X(4:6,:) = unwrap(X(4:6,:), [], 2)*180/pi;
 Xd(1:3,:) = 1000*Xd(1:3,:);  X(1:3,:) = 1000*X(1:3,:);
 nomesX = {'x [mm]', 'y [mm]', 'z [mm]', 'roll (em x) [graus]', 'pitch (em y) [graus]', 'yaw (em z) [graus]'};
+if zyz
+    nomesX(4:6) = {'Z-Y-Z: phi (em z) [graus]', 'Z-Y-Z: theta (em y'') [graus]', 'Z-Y-Z: psi (em z'''') [graus]'};
+end
 figura(t, Xd, X, 'desejado', 'obtido', '', ...
     'Ponta da ferramenta: deslocamentos e angulos (desejado x obtido)', nomesX, pastaFiguras, '11_ponta_xyz_rpy');
 Ecart = [Xd(1:3,:) - X(1:3,:); Eo];   % erro de posicao [mm] e de orientacao [rad]
@@ -157,6 +170,10 @@ for j = 1:6
     subplot(3, 2, j); hold on; grid on;
     plot(t, A(j,:), 'b', 'LineWidth', 1.4);
     if ~isempty(B), plot(t, B(j,:), 'r--', 'LineWidth', 1.2); end
+    v = A(j,:);  if ~isempty(B), v = [v, B(j,:)]; end
+    if ~isempty(B) && max(v) - min(v) < 1e-6   % constante: sem eixo de ruido numerico
+        ylim(mean(v) + [-1 1]);
+    end
     title(nomes{j}); xlabel('t [s]'); ylabel(yl);
     if j == 1
         if isempty(B), legend(la); else, legend(la, lb, 'Location', 'northeast'); end
@@ -164,6 +181,11 @@ for j = 1:6
 end
 if exist('sgtitle', 'file'), sgtitle(tit); end
 salvar(f, pasta, arq);
+end
+
+function a = ang_zyz(R)
+% Angulos de Euler Z-Y-Z em rad: R = Rz(phi) Ry(theta) Rz(psi)
+a = [atan2(R(2,3), R(1,3)); atan2(sqrt(R(1,3)^2 + R(2,3)^2), R(3,3)); atan2(R(3,2), -R(3,1))];
 end
 
 function a = rpy(R)
