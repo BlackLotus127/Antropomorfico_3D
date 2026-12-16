@@ -65,7 +65,8 @@ P.qmax = deg2rad([ 175;  90;   70;  170;  115;  360]);
 % cima/baixo; punho: q5 positivo/negativo).
 P.ramo = [1; 1; 1];
 
-%% 2) Dinamica: massas e matrizes de pseudoinercia (Niku, Cap. 4)
+%% 2) Dinamica: massas, CM e inercias dos elos (Jacobianos, quadro de 09/11);
+%     pseudoinercias (Niku, Cap. 4) so para a conferencia em meca500_testes
 [m, cm, Icm] = inercias_cad_em_dh(P);
 if P.usarFerramenta
     [m, cm, Icm] = somar_ferramenta(m, cm, Icm, P);
@@ -113,6 +114,7 @@ P.modelo = P;              % copia usada pelo controlador (dinamica inversa)
 P.modelo = rmfield(P.modelo, {'ctrl'});
 P.modelo.massa = P.massa*(1+P.ctrl.incerteza);
 P.modelo.Jp    = P.Jp*(1+P.ctrl.incerteza);
+P.modelo.Icm   = P.Icm*(1+P.ctrl.incerteza);   % (Jacobianos: m e I do CM escalam juntos)
 
 %% 4) Tarefa (planejamento, Cap. 5): superficie e trajetoria
 P.tarefa = meca500_tarefa_padrao(superficie);

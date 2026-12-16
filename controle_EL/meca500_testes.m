@@ -60,11 +60,16 @@ end, end, end
 fprintf('H1+H2 x Christoffel                    erro max = %.2e\n', max(abs(H1 + H2 - hc)));
 fprintf('M simetrica e definida positiva        min eig  = %.2e\n', min(eig(M)));
 
-% Comparacao com o metodo do professor (Jacobianos do CM: Ec = 1/2 m v'v + 1/2 w'Iw)
-[Mj, Gj] = dinamica_jacobianos(q, P);
-[~, ~, ~, ~, G] = meca500_dinamica(q, dq, P);
-fprintf('Pseudoinercia x Jacobianos do CM: M    erro max = %.2e\n', max(max(abs(M - Mj))));
-fprintf('Pseudoinercia x Jacobianos do CM: G    erro max = %.2e\n', max(abs(G - Gj)));
+% Comparacao com o metodo do livro (pseudoinercia, Niku Cap. 4): mesmos termos
+% pelos dois caminhos (o programa usa os Jacobianos dos CM, como no quadro).
+eP = zeros(1,5);
+for kk = 1:50
+    qa = P.qmin + (P.qmax - P.qmin).*rand(6,1);  dqa = randn(6,1);
+    [Ma, H1a, H2a, ~, Ga] = meca500_dinamica(qa, dqa, P);
+    [Mb, H1b, H2b, ~, Gb] = meca500_dinamica_pseudoinercia(qa, dqa, P);
+    eP = max(eP, [max(abs(Ma(:) - Mb(:))), max(abs(H1a - H1b)), max(abs(H2a - H2b)), max(abs(Ga - Gb)), 0]);
+end
+fprintf('Jacobianos do CM x pseudoinercia (livro): M %.2e, H1 %.2e, H2 %.2e, G %.2e\n', eP(1:4));
 
 %% 4) Tarefas nas tres superficies: alcance, limites e derivadas
 nomes = {'plano inclinado', 'elipsoide', 'superficie qualquer', '', 'reta no plano'};
@@ -242,25 +247,6 @@ end
 function E = energia(x, P)
 [~, ~, ~, ~, ~, Ec, Ep] = meca500_dinamica(x(1:6), x(7:12), P);
 E = Ec + Ep;
-end
-
-function [M, G] = dinamica_jacobianos(q, P)
-% Formulacao do quadro (09/11): Ec_i = 1/2 m v_cm'v_cm + 1/2 w' (0R_i I 0R_i') w,
-% v_cm = JL_cm*dq, w = JA*dq, Ep_i = -m g' p_cm.
-[~, T0i] = meca500_cd(q, P);
-M = zeros(6); G = zeros(6,1);
-for i = 1:6
-    Ti = T0i(:,:,i+1); R = Ti(1:3,1:3);
-    pcm = Ti(1:3,4) + R*P.cm(:,i);
-    JL = zeros(3,6); JA = zeros(3,6);
-    for j = 1:i
-        z = T0i(1:3,3,j); o = T0i(1:3,4,j);
-        JL(:,j) = cross(z, pcm - o); JA(:,j) = z;
-    end
-    M = M + P.massa(i)*(JL.'*JL) + JA.'*(R*P.Icm(:,:,i)*R.')*JA;
-    G = G - P.massa(i)*JL.'*P.g;
-end
-M = M + diag(P.Iact);
 end
 
 function a = wrapPi(a)

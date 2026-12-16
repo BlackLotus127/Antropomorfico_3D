@@ -12,13 +12,14 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 |---|---|
 | `meca500_projeto.m` | Gera o modelo 3D do braço no Simscape Multibody a partir do CAD (STEP embutido no arquivo) |
 | `ferramenta_vacuo_meca500.step` | CAD da ventosa (TCP a 80 mm da flange) |
-| `controle_EL/meca500_parametros.m` | Parâmetros **constantes**: D-H medido no CAD, massas, pseudoinércias, ganhos, tarefa |
+| `controle_EL/meca500_parametros.m` | Parâmetros **constantes**: D-H medido no CAD, massas, CM e inércias dos elos, ganhos, tarefa |
 | `controle_EL/meca500_cd.m`, `meca500_dh_A.m` | Cinemática direta (D-H) |
 | `controle_EL/meca500_ci.m` | Cinemática inversa analítica (`A cosθ + B senθ = C` + punho esférico) |
 | `controle_EL/meca500_jacobiano.m` | Jacobiano geométrico J e sua derivada J̇ |
 | `controle_EL/meca500_dls.m` | Mínimos quadrados amortecidos (DLS) perto de singularidades (usado por `meca500_singularidade_dls`) |
 | `controle_EL/meca500_singularidade_dls.m` | Trajetória que passa perto da singularidade do punho: inversa exata x DLS (botão "Singularidade (DLS)") |
-| `controle_EL/meca500_dinamica.m` | Euler-Lagrange com pseudoinércia: M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
+| `controle_EL/meca500_dinamica.m` | Euler-Lagrange pelos Jacobianos dos centros de massa (como no quadro): M, H1 (centrífugo), H2 (Coriolis), D (atrito), G |
+| `controle_EL/meca500_dinamica_pseudoinercia.m` | Mesmos termos pela pseudoinércia do livro (Cap. 4), só para conferência no `meca500_testes` |
 | `controle_EL/meca500_tarefa.m`, `meca500_tarefa_padrao.m` | Trajetórias em plano inclinado (volta ou reta), elipsoide e superfície qualquer; ferramenta com tangente, normal e produto vetorial |
 | `controle_EL/meca500_ganhos.m` | Ganhos automáticos Kp e Kd (critério 2%/5% e tempo de acomodação) |
 | `controle_EL/meca500_workspace_janela.m` | Janela interativa do espaço de trabalho (casca 3D e corte/projeção por plano XY, XZ ou YZ), no estilo do app de cinemática |

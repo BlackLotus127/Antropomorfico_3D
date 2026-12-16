@@ -1,104 +1,112 @@
 function [M, H1, H2, D, G, Ec, Ep] = meca500_dinamica(q, dq, Pd) %#codegen
-% MECA500_DINAMICA  Termos da equacao de Euler-Lagrange do Meca500, pelo
-% metodo da matriz de pseudoinercia (Niku, Cap. 4):
+% MECA500_DINAMICA  Termos da equacao de Euler-Lagrange do Meca500, montados
+% pelos Jacobianos dos centros de massa, como no quadro (09/11):
 %
-%   tau + Qext = M(q)*ddq + H1(q,dq) + H2(q,dq) + D(dq) + G(q)
+%   0p_cm,i = 0T_i * ip_cm,i       ->  dp_cm,i = 0JL_cm,i * dq
+%   0w_i    = 0JA_i * dq
+%   Ec_i = 1/2 m_i dp_cm,i' dp_cm,i  +  1/2 0w_i' 0I_i 0w_i,   0I_i = 0R_i iI_i 0R_i'
+%   Ep_i = -m_i 0g' 0p_cm,i            Ed = 1/2 sum B_i dq_i^2
+%   (+ 1/2 Iact_i dq_i^2: inercia do rotor vista pela junta)
 %
-%   M  : matriz de massa            M_ij = sum_{p=max(i,j)}^6 tr(U_pj J_p U_pi') (+ Iact no diagonal)
-%   H1 : termo centrifugo           H1_i = sum_j D_ijj dq_j^2
-%   H2 : termo de Coriolis          H2_i = sum_{j~=k} D_ijk dq_j dq_k
-%        D_ijk = sum_{p=max(i,j,k)}^6 tr(U_pjk J_p U_pi')
-%   D  : atrito viscoso             D = B.*dq   (de Ed = 1/2*sum B_i dq_i^2)
-%   G  : termo gravitacional        G_i = sum_{p=i}^6 ( -m_p g' U_pi rbar_p )
+% Colunas dos Jacobianos (junta rotativa j <= i, eixo z_(j-1) por o_(j-1)):
+%   JL_cm,i(:,j) = z_(j-1) x (p_cm,i - o_(j-1)),    JA_i(:,j) = z_(j-1)
 %
-% Derivadas de 0T_p (juntas rotativas, Q = [0 -1 0 0; 1 0 0 0; 0 0 0 0; 0 0 0 0]):
-%   U_pj  = d(0T_p)/dq_j       = Delta_j * 0T_p               (j <= p)
-%   U_pjk = d(U_pj)/dq_k       = Delta_min(j,k)*Delta_max(j,k)*0T_p
-%   com Delta_j = 0T_(j-1) * Q * inv(0T_(j-1)).
-% (Equivale a U_pj = A1...A_(j-1) Q_j A_j...A_p da apostila.)
+% Daí Ec = 1/2 dq' M(q) dq, com
+%   M = sum_i [ m_i JL_cm,i' JL_cm,i + JA_i' 0I_i JA_i ] + diag(Iact)
+% e a equacao de Lagrange  d/dt(dL/d dq) - dL/dq + dEd/d dq = tau + Qext  fica
+%   M ddq + H1 + H2 + D + G = tau + Qext
+%   H1_i = sum_j c_ijj dq_j^2                 (centrifugo)
+%   H2_i = sum_{j~=k} c_ijk dq_j dq_k         (Coriolis)
+%   c_ijk = 1/2 (dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i)   (vem de dM/dt dq - 1/2 d(dq'M dq)/dq)
+%   D = B.*dq,   G_i = dEp/dq_i = -sum_p m_p JL_cm,p(:,i)' g
 %
-% Ec = 1/2 sum_p tr( (sum_j U_pj dq_j) J_p (sum_k U_pk dq_k)' )   energia cinetica
-% Ep = -sum_p m_p g' 0T_p rbar_p                                   energia potencial
+% As derivadas dM/dq_k saem dos proprios Jacobianos: dM/dt e linear em dq,
+% dM/dt = sum_k (dM/dq_k) dq_k, entao dM/dq_k = dM/dt calculado com dq = e_k,
+%   dM/dt = sum_i [ m_i (dJL' JL + JL' dJL) + dJA' I JA + JA' dI JA + JA' I dJA ]
+%   dz_(j-1) = w_(j-1) x z_(j-1),  dJL(:,j) = dz x (p_cm - o) + z x (dp_cm - do),
+%   dJA(:,j) = dz_(j-1),  dI = [w_i]x I - I [w_i]x.
+% (Conferido contra a pseudoinercia do livro: meca500_dinamica_pseudoinercia.)
 n = 6;
 [~, T0i] = meca500_cd(q, Pd);
-Q = [0 -1 0 0; 1 0 0 0; 0 0 0 0; 0 0 0 0];
-Delta = zeros(4,4,n);
+z = zeros(3, n);  o = zeros(3, n);            % z(:,j) = z_(j-1), o(:,j) = o_(j-1)
 for j = 1:n
-    Tj = T0i(:,:,j);                       % 0T_(j-1)
-    Delta(:,:,j) = Tj*Q/Tj;
+    z(:,j) = T0i(1:3,3,j);  o(:,j) = T0i(1:3,4,j);
 end
-% U(:,:,p,j) = d(0T_p)/dq_j
-U = zeros(4,4,n,n);
-for p = 1:n
-    Tp = T0i(:,:,p+1);
-    for j = 1:p
-        U(:,:,p,j) = Delta(:,:,j)*Tp;
-    end
-end
-
-% --- Matriz de massa
-M = zeros(n,n);
+pc = zeros(3, n);  I0 = zeros(3,3,n);
+JL = zeros(3,n,n);  JA = zeros(3,n,n);        % (:,:,i): Jacobianos do elo i
 for i = 1:n
-    for j = i:n
-        acc = 0;
-        for p = j:n                         % p >= max(i,j) = j
-            acc = acc + traco_produto(U(:,:,p,j), Pd.Jp(:,:,p), U(:,:,p,i));
-        end
-        M(i,j) = acc; M(j,i) = acc;
+    R = T0i(1:3,1:3,i+1);
+    pc(:,i) = T0i(1:3,4,i+1) + R*Pd.cm(:,i);
+    I0(:,:,i) = R*Pd.Icm(:,:,i)*R.';
+    for j = 1:i
+        JL(:,j,i) = cross(z(:,j), pc(:,i) - o(:,j));
+        JA(:,j,i) = z(:,j);
     end
-    M(i,i) = M(i,i) + Pd.Iact(i);
 end
 
-% --- Termos de velocidade: D_ijk
-H1 = zeros(n,1); H2 = zeros(n,1);
+% --- Matriz de massa e gravidade
+M = diag(Pd.Iact);
+G = zeros(n,1);  Ep = 0;
+for i = 1:n
+    M = M + Pd.massa(i)*(JL(:,:,i).'*JL(:,:,i)) + JA(:,:,i).'*I0(:,:,i)*JA(:,:,i);
+    G = G - Pd.massa(i)*(JL(:,:,i).'*Pd.g);
+    Ep = Ep - Pd.massa(i)*(Pd.g.'*pc(:,i));
+end
+M = 0.5*(M + M.');
+
+% --- Termos de velocidade (Lagrange): c_ijk a partir de dM/dq_k
+H1 = zeros(n,1);  H2 = zeros(n,1);
 if any(dq ~= 0)
+    dM = zeros(n,n,n);
+    for k = 1:n
+        e = zeros(n,1);  e(k) = 1;
+        dM(:,:,k) = taxa_M(e, z, o, pc, I0, JL, JA, Pd.massa);
+    end
+    h = zeros(n,1);
     for i = 1:n
         for j = 1:n
             for k = 1:n
-                pmin = max([i j k]);
-                a = min(j,k); b = max(j,k);
-                Dijk = 0;
-                for p = pmin:n
-                    Upjk = Delta(:,:,a)*Delta(:,:,b)*T0i(:,:,p+1);
-                    Dijk = Dijk + traco_produto(Upjk, Pd.Jp(:,:,p), U(:,:,p,i));
-                end
+                cijk = 0.5*(dM(i,j,k) + dM(i,k,j) - dM(j,k,i));
                 if j == k
-                    H1(i) = H1(i) + Dijk*dq(j)^2;
+                    H1(i) = H1(i) + cijk*dq(j)^2;
                 else
-                    H2(i) = H2(i) + Dijk*dq(j)*dq(k);
+                    h(i) = h(i) + cijk*dq(j)*dq(k);
                 end
             end
         end
     end
+    H2 = h;
 end
 
-% --- Atrito viscoso
+% --- Atrito viscoso (Ed = 1/2 sum B_i dq_i^2)
 D = Pd.B.*dq;
 
-% --- Gravidade
-g4 = [Pd.g; 0];
-G = zeros(n,1);
+% --- Energia cinetica (verificacao e relatorio)
+Ec = 0.5*(dq.'*M*dq);
+end
+
+function Mp = taxa_M(v, z, o, pc, I0, JL, JA, massa)
+% dM/dt para velocidades articulares v (linear em v).
+n = 6;
+Mp = zeros(n,n);
+% velocidades dos frames {j-1}: angular wf(:,j) e da origem dof(:,j)
+wf = zeros(3,n);  dof = zeros(3,n);
+for j = 2:n
+    wf(:,j)  = wf(:,j-1) + z(:,j-1)*v(j-1);
+    dof(:,j) = dof(:,j-1) + cross(wf(:,j), o(:,j) - o(:,j-1));
+end
 for i = 1:n
-    for p = i:n
-        rp = [Pd.cm(:,p); 1];
-        G(i) = G(i) - Pd.massa(p)*(g4.'*U(:,:,p,i)*rp);
+    dJL = zeros(3,n);  dJA = zeros(3,n);
+    dpc = JL(:,:,i)*v;
+    wi  = JA(:,:,i)*v;
+    for j = 1:i
+        dz = cross(wf(:,j), z(:,j));
+        dJL(:,j) = cross(dz, pc(:,i) - o(:,j)) + cross(z(:,j), dpc - dof(:,j));
+        dJA(:,j) = dz;
     end
+    W = [0 -wi(3) wi(2); wi(3) 0 -wi(1); -wi(2) wi(1) 0];
+    dI = W*I0(:,:,i) - I0(:,:,i)*W;
+    Mp = Mp + massa(i)*(dJL.'*JL(:,:,i) + JL(:,:,i).'*dJL) ...
+            + dJA.'*I0(:,:,i)*JA(:,:,i) + JA(:,:,i).'*dI*JA(:,:,i) + JA(:,:,i).'*I0(:,:,i)*dJA;
 end
-
-% --- Energias (verificacao e relatorio)
-Ec = 0; Ep = 0;
-for p = 1:n
-    V = zeros(4,4);
-    for j = 1:p
-        V = V + U(:,:,p,j)*dq(j);
-    end
-    Ec = Ec + 0.5*traco_produto(V, Pd.Jp(:,:,p), V);
-    Ep = Ep - Pd.massa(p)*(g4.'*T0i(:,:,p+1)*[Pd.cm(:,p); 1]);
-end
-Ec = Ec + 0.5*sum(Pd.Iact.*dq.^2);
-end
-
-function t = traco_produto(A, J, B)
-% tr(A*J*B') sem formar a matriz completa
-t = sum(sum((A*J).*B));
 end

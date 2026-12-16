@@ -75,7 +75,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 
 \section{Introdução}
 
-Este trabalho apresenta a modelagem, o controle e a simulação do robô antropomórfico Meca500, da Mecademic, que possui seis graus de liberdade, todos com juntas rotativas. O objetivo é obter a cinemática direta e inversa, deduzir a dinâmica pelo método de Euler--Lagrange com a matriz de pseudoinércia e controlar o robô para que a ponta da ferramenta siga trajetórias sobre superfícies, com visualização 3D a partir do CAD do fabricante.
+Este trabalho apresenta a modelagem, o controle e a simulação do robô antropomórfico Meca500, da Mecademic, que possui seis graus de liberdade, todos com juntas rotativas. O objetivo é obter a cinemática direta e inversa, deduzir a dinâmica pelo método de Euler--Lagrange, com as energias montadas pelos Jacobianos dos centros de massa como no quadro de aula (e conferidas pela pseudoinércia do livro), e controlar o robô para que a ponta da ferramenta siga trajetórias sobre superfícies, com visualização 3D a partir do CAD do fabricante.
 
 Conforme o plano do trabalho, toda a cadeia roda dentro do Simulink, na ordem
 
@@ -85,7 +85,7 @@ Planejamento $\rightarrow$ Cinemática inversa $\rightarrow$ Controlador $\right
 
 \noindent com \textit{scopes} das juntas. Também são exigidos: o espaço de trabalho calculado antes da trajetória; o referencial da ferramenta formado pela tangente à trajetória, pela normal à superfície e pelo produto vetorial das duas; trajetórias sobre um plano inclinado, um elipsoide e uma superfície qualquer; o cálculo automático dos ganhos do controlador; a comparação entre o torque de saída do Simulink e o torque calculado; e a análise separada dos termos inercial, centrífugo, de Coriolis e gravitacional.
 
-O modelo do Simulink é montado por código, a partir do CAD do robô. A interface envia ao Simulink apenas uma estrutura de parâmetros constantes, $P$: geometria de Denavit--Hartenberg, massas, centros de massa, matrizes de pseudoinércia, limites das juntas, ganhos e descrição da tarefa. Nenhuma junta recebe uma trajetória pronta: o modelo 3D se move apenas com o vetor $\mathbf{q}$ que sai do segundo integrador da dinâmica direta. Como opção adicional, a ponta também percorre uma reta sobre o plano inclinado. Como aplicação extra, o robô transporta uma esfera de um berço para outro usando a mesma cadeia de cinemática e dinâmica.
+O modelo do Simulink é montado por código, a partir do CAD do robô. A interface envia ao Simulink apenas uma estrutura de parâmetros constantes, $P$: geometria de Denavit--Hartenberg, massas, centros de massa, tensores de inércia, limites das juntas, ganhos e descrição da tarefa. Nenhuma junta recebe uma trajetória pronta: o modelo 3D se move apenas com o vetor $\mathbf{q}$ que sai do segundo integrador da dinâmica direta. Como opção adicional, a ponta também percorre uma reta sobre o plano inclinado. Como aplicação extra, o robô transporta uma esfera de um berço para outro usando a mesma cadeia de cinemática e dinâmica.
 
 \section{Desenvolvimento}
 
@@ -491,9 +491,103 @@ O Lagrangiano é a diferença entre as energias cinética e potencial, $L=E_c-E_
 
 \noindent em que $E_d=\frac12\sum_iB_i\dot q_i^2$ é a função de dissipação do atrito viscoso e $Q_{ext}$ é o esforço generalizado de uma carga externa na ponta. Essa formulação usa só funções escalares de energia e dispensa o cálculo das forças internas entre os elos.
 
-\subsubsection{Matriz de pseudoinércia}
+\subsubsection{Centros de massa e Jacobianos dos elos}
 
-Para cada elo $p$, com $\bar{\mathbf{r}}=[x\ y\ z\ 1]^T$ escrito no referencial do próprio elo, a pseudoinércia é
+A dinâmica foi montada como no quadro de aula: cada elo é tratado como um corpo rígido com massa $m_i$, centro de massa ${}^{i}\mathbf{p}^{cm,i}$ e tensor de inércia ${}^{i}\mathbb{I}^{cm,i}$, ambos escritos no referencial D-H do próprio elo. A posição do centro de massa em $\{0\}$ vem da cinemática direta, e as velocidades vêm dos Jacobianos do ponto:
+
+\begin{equation}
+{}^{0}\mathbf{p}^{cm,i}={}^{0}T_{i}\,{}^{i}\mathbf{p}^{cm,i},\qquad
+{}^{0}\dot{\mathbf{p}}^{cm,i}={}^{0}J_{L,cm_i}\,\dot{\mathbf{q}},\qquad
+{}^{0}\boldsymbol{\omega}^{i}={}^{0}J_{A,i}\,\dot{\mathbf{q}},
+\end{equation}
+
+\noindent com uma coluna por junta, como no Jacobiano da ponta, mas calculada no centro de massa do elo:
+
+\begin{equation}
+J_{L,cm_i}(:,j)=\mathbf{z}_{j-1}\times\left({}^{0}\mathbf{p}^{cm,i}-\mathbf{o}_{j-1}\right),\qquad
+J_{A,i}(:,j)=\mathbf{z}_{j-1},\qquad j\le i,
+\end{equation}
+
+\noindent e colunas nulas para $j>i$, porque as juntas além do elo $i$ não o movem. O tensor de inércia é levado para $\{0\}$ por ${}^{0}\mathbb{I}^{cm,i}={}^{0}R_{i}\,{}^{i}\mathbb{I}^{cm,i}\,({}^{0}R_{i})^T$.
+
+As massas, os centros de massa e os tensores de inércia foram obtidos do CAD, supondo densidade uniforme e massa total de 4,6~kg, e transformados para os referenciais D-H. A ventosa (91~g) foi somada ao elo 6 pelo teorema dos eixos paralelos. As massas resultantes dos elos 1 a 6 são 0,471; 1,324; 0,766; 0,239; 0,340 e 0,098~kg.
+
+\subsubsection{Energias, dissipação e esforços externos}
+
+Para cada elo, a energia cinética tem uma parte de translação do centro de massa e uma de rotação, e a energia potencial vem da altura do centro de massa:
+
+\begin{equation}
+E_{c,i}=\tfrac12\,m_i\,({}^{0}\dot{\mathbf{p}}^{cm,i})^T\,{}^{0}\dot{\mathbf{p}}^{cm,i}+\tfrac12\,({}^{0}\boldsymbol{\omega}^{i})^T\,{}^{0}\mathbb{I}^{cm,i}\,{}^{0}\boldsymbol{\omega}^{i},\qquad
+E_{p,i}=-m_i\,{}^{0}\mathbf{g}^T\,{}^{0}\mathbf{p}^{cm,i},
+\end{equation}
+
+\noindent com ${}^{0}\mathbf{g}=[0\ \ 0\ \ -9{,}80665]^T$~m/s$^2$ (o eixo $z_0$ aponta para cima). Substituindo os Jacobianos e somando os elos e os atuadores,
+
+\begin{equation}
+E_c=\tfrac12\,\dot{\mathbf{q}}^TM(\mathbf{q})\,\dot{\mathbf{q}},\qquad
+M(\mathbf{q})=\sum_{i=1}^{6}\left[m_i\,J_{L,cm_i}^TJ_{L,cm_i}+J_{A,i}^T\,{}^{0}\mathbb{I}^{cm,i}J_{A,i}\right]+\mathrm{diag}(I_{i(act)}).
+\end{equation}
+
+\textbf{Inércia dos atuadores.} $I_{i(act)}=n_i^2J_{m,i}$ é a inércia do rotor do motor, somada à parte girante do redutor, vista do lado da junta através da redução $n_i$. O fabricante não publica esses dados, então foram usadas estimativas da ordem de grandeza de servomotores pequenos com redutor harmônico: $J_m=4\times10^{-7}$~kg\,m$^2$ nas juntas 1 a 3, $J_m=1\times10^{-7}$~kg\,m$^2$ nas juntas 4 a 6 e $n=100$ em todas. Isso resulta em $I_{act}=[4\ 4\ 4\ 1\ 1\ 1]\times10^{-3}$~kg\,m$^2$. Esse termo só aparece na diagonal da matriz de massa e não depende da pose. Nas juntas do punho, cujos elos são leves, ele é a maior parte da inércia vista pelo controlador, o que é comum em robôs com redutor.
+
+A dissipação e os esforços externos também seguem o quadro: $E_d=\frac12\sum_iB_i\dot q_i^2$ (atrito viscoso, $B_i=0{,}01$~N\,m\,s/rad, valor estimado) e, para forças ${}^{0}\mathbf{F}_j$ e momentos ${}^{0}\mathbf{M}_j$ aplicados em pontos $Q_j$ dos elos,
+
+\begin{equation}
+\mathbf{Q}_{ext}=\sum_{j}\left[(J_{L,Q_j})^T\,{}^{0}\mathbf{F}_j+(J_{A})^T\,{}^{0}\mathbf{M}_j\right],
+\end{equation}
+
+\noindent em que $J_{L,Q_j}$ é o Jacobiano linear do ponto de aplicação. Neste trabalho, a única carga externa é a da esfera presa à ventosa, aplicada na ponta, então $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ com o Jacobiano da ponta.
+
+\subsubsection{Equação de movimento e separação dos termos}
+
+Com $L=E_c-E_p$, tem-se $\partial L/\partial\dot{\mathbf{q}}=M\dot{\mathbf{q}}$, cuja derivada no tempo é $M\ddot{\mathbf{q}}+\dot M\dot{\mathbf{q}}$, e $\partial E_c/\partial q_i=\frac12\dot{\mathbf{q}}^T(\partial M/\partial q_i)\dot{\mathbf{q}}$. A gravidade sai de $\partial E_p/\partial q_i=-\sum_pm_p\,\mathbf{g}^TJ_{L,cm_p}(:,i)$. Juntando tudo na equação de Lagrange,
+
+\begin{equation}
+\tau_i+Q_{ext,i}=
+\underbrace{\sum_{j=1}^{6}M_{ij}\ddot q_j}_{\text{inercial}}
++\underbrace{\sum_{j=1}^{6}c_{ijj}\dot q_j^2}_{\text{centrífugo}}
++\underbrace{\sum_{j=1}^{6}\sum_{\substack{k=1\\k\ne j}}^{6}c_{ijk}\dot q_j\dot q_k}_{\text{Coriolis}}
++\underbrace{B_i\dot q_i}_{\text{atrito}}
++\underbrace{G_i}_{\text{gravitacional}},
+\end{equation}
+
+\noindent com
+
+\begin{equation}
+c_{ijk}=\frac12\left(\frac{\partial M_{ij}}{\partial q_k}+\frac{\partial M_{ik}}{\partial q_j}-\frac{\partial M_{jk}}{\partial q_i}\right),\qquad
+G_i=-\sum_{p=1}^{6}m_p\,\mathbf{g}^TJ_{L,cm_p}(:,i).
+\end{equation}
+
+As derivadas de $M$ também saem dos Jacobianos. Como $\dot M=\sum_k(\partial M/\partial q_k)\dot q_k$ é linear em $\dot{\mathbf{q}}$, a derivada $\partial M/\partial q_k$ é o próprio $\dot M$ calculado com $\dot{\mathbf{q}}=\mathbf{e}_k$:
+
+\begin{equation}
+\begin{gathered}
+\dot M=\sum_{i}\left[m_i\left(\dot J_{L,cm_i}^TJ_{L,cm_i}+J_{L,cm_i}^T\dot J_{L,cm_i}\right)+\dot J_{A,i}^T\,\mathbb{I}_i\,J_{A,i}+J_{A,i}^T\,\dot{\mathbb{I}}_i\,J_{A,i}+J_{A,i}^T\,\mathbb{I}_i\,\dot J_{A,i}\right],\\
+\dot{\mathbf{z}}_{j-1}=\boldsymbol{\omega}_{j-1}\times\mathbf{z}_{j-1},\qquad
+\dot J_{L,cm_i}(:,j)=\dot{\mathbf{z}}_{j-1}\times(\mathbf{p}^{cm,i}-\mathbf{o}_{j-1})+\mathbf{z}_{j-1}\times(\dot{\mathbf{p}}^{cm,i}-\dot{\mathbf{o}}_{j-1}),\\
+\dot J_{A,i}(:,j)=\dot{\mathbf{z}}_{j-1},\qquad
+\dot{\mathbb{I}}_i=[\boldsymbol{\omega}_i]_\times\mathbb{I}_i-\mathbb{I}_i[\boldsymbol{\omega}_i]_\times ,
+\end{gathered}
+\end{equation}
+
+\noindent com $\mathbb{I}_i={}^{0}\mathbb{I}^{cm,i}$. Em forma matricial, como no quadro,
+
+\begin{equation}
+M(\mathbf{q})\,\ddot{\mathbf{q}}+\mathbf{H}_1(\mathbf{q},\dot{\mathbf{q}})+\mathbf{H}_2(\mathbf{q},\dot{\mathbf{q}})+\mathbf{D}(\dot{\mathbf{q}})+\mathbf{G}(\mathbf{q})=\boldsymbol{\tau}+\mathbf{Q}_{ext},
+\end{equation}
+
+\noindent em que $\mathbf{H}_1$ reúne os termos centrífugos, $\mathbf{H}_2$ os de Coriolis, $\mathbf{D}=B\dot{\mathbf{q}}$ é o atrito viscoso e $\mathbf{G}$ é o termo gravitacional. Tudo isso está em \texttt{meca500\_dinamica.m}, usado pelo controlador e pela planta do Simulink.
+
+A mesma equação é usada de dois modos:
+
+\begin{itemize}
+\item \textbf{Dinâmica inversa} (controlador e torque calculado): dados $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$, obtém-se $\boldsymbol{\tau}$;
+\item \textbf{Dinâmica direta} (planta): $\ddot{\mathbf{q}}=M^{-1}\left(\boldsymbol{\tau}-\mathbf{H}_1-\mathbf{H}_2-\mathbf{D}-\mathbf{G}+\mathbf{Q}_{ext}\right)$, integrada duas vezes para obter $\dot{\mathbf{q}}$ e $\mathbf{q}$.
+\end{itemize}
+
+\subsubsection{Conferência pela pseudoinércia do livro (Cap.~4)}
+
+O livro chega à mesma equação por outro caminho: em vez dos Jacobianos dos centros de massa, usa as derivadas das transformações homogêneas e a matriz de pseudoinércia de cada elo,
 
 \begin{equation}
 J_p=\int\bar{\mathbf{r}}\,\bar{\mathbf{r}}^T\,dm=
@@ -502,94 +596,24 @@ J_p=\int\bar{\mathbf{r}}\,\bar{\mathbf{r}}^T\,dm=
 I_{xy} & \frac{I_{xx}-I_{yy}+I_{zz}}{2} & I_{yz} & m\bar y\\
 I_{xz} & I_{yz} & \frac{I_{xx}+I_{yy}-I_{zz}}{2} & m\bar z\\
 m\bar x & m\bar y & m\bar z & m
-\end{bmatrix}.
+\end{bmatrix},
 \end{equation}
 
-Nessa matriz, $I_{xx}$, $I_{yy}$ e $I_{zz}$ são os momentos de inércia e $I_{xy}=\int xy\,dm$, $I_{xz}=\int xz\,dm$ e $I_{yz}=\int yz\,dm$ são os produtos de inércia, todos em relação à origem do referencial do elo, e $(\bar x,\bar y,\bar z)$ é o centro de massa. $J_p$ depende apenas da massa e da distribuição de massa do elo, e por isso é calculada uma única vez. As massas, os centros de massa e os tensores de inércia foram obtidos do CAD, supondo densidade uniforme e massa total de 4,6~kg, e transformados para os referenciais D-H. Na implementação, os segundos momentos são obtidos do tensor no centro de massa, $S_{cm}=\frac12\mathrm{Tr}(I_{cm})\,E-I_{cm}$, e levados para a origem do elo, $S_O=S_{cm}+m\,\bar{\mathbf{c}}\bar{\mathbf{c}}^T$. A ventosa (91~g) foi somada ao elo 6 pelo teorema dos eixos paralelos. As massas resultantes dos elos 1 a 6 são 0,471; 1,324; 0,766; 0,239; 0,340 e 0,098~kg.
-
-\subsubsection{Derivadas das transformações}
-
-Para juntas rotativas, a derivada de $A_j$ em relação a $q_j$ é obtida com a matriz constante $Q$:
+\noindent com momentos e produtos ($I_{xy}=\int xy\,dm$ etc.) em relação à origem do elo, e
 
 \begin{equation}
-Q=\begin{bmatrix}0&-1&0&0\\1&0&0&0\\0&0&0&0\\0&0&0&0\end{bmatrix},\qquad
-\frac{\partial A_j}{\partial q_j}=Q\,A_j .
-\end{equation}
-
-Logo, a variação da posição de um ponto do elo $p$ com a junta $j$ é dada por
-
-\begin{equation}
-U_{pj}=\frac{\partial\,{}^{0}T_{p}}{\partial q_j}=
-\begin{cases}
-A_1\cdots A_{j-1}\,Q\,A_j\cdots A_p, & j\le p,\\
-0, & j>p,
-\end{cases}
-\end{equation}
-
-\noindent e a segunda derivada é
-
-\begin{equation}
-U_{pjk}=\frac{\partial U_{pj}}{\partial q_k}=\Delta_{\min(j,k)}\,\Delta_{\max(j,k)}\,{}^{0}T_{p},\qquad
-\Delta_j={}^{0}T_{j-1}\,Q\,\left({}^{0}T_{j-1}\right)^{-1},\qquad j,k\le p .
-\end{equation}
-
-\subsubsection{Energias}
-
-A energia cinética do elo $p$ vem da velocidade de cada ponto, $\dot{\bar{\mathbf{r}}}_0=\sum_jU_{pj}\dot q_j\,\bar{\mathbf{r}}$. Somando os elos e incluindo os atuadores,
-
-\begin{equation}
-E_c=\frac12\sum_{p=1}^{6}\sum_{j=1}^{p}\sum_{k=1}^{p}\mathrm{Tr}\!\left(U_{pj}\,J_p\,U_{pk}^T\right)\dot q_j\dot q_k+\frac12\sum_{i=1}^{6}I_{i(act)}\,\dot q_i^2,
-\end{equation}
-
-\begin{equation}
-E_p=\sum_{p=1}^{6}-m_p\,\mathbf{g}^T\,{}^{0}T_{p}\,\bar{\mathbf{r}}_p,\qquad \mathbf{g}=[0\ \ 0\ \ -9{,}80665\ \ 0]^T\ \text{m/s}^2,
-\end{equation}
-
-\noindent em que $\bar{\mathbf{r}}_p$ é o centro de massa do elo $p$ em coordenadas homogêneas.
-
-\textbf{Inércia dos atuadores.} $I_{i(act)}=n_i^2J_{m,i}$ é a inércia do rotor do motor, somada à parte girante do redutor, vista do lado da junta através da redução $n_i$. O fabricante não publica esses dados, então foram usadas estimativas da ordem de grandeza de servomotores pequenos com redutor harmônico: $J_m=4\times10^{-7}$~kg\,m$^2$ nas juntas 1 a 3, $J_m=1\times10^{-7}$~kg\,m$^2$ nas juntas 4 a 6 e $n=100$ em todas. Isso resulta em $I_{act}=[4\ 4\ 4\ 1\ 1\ 1]\times10^{-3}$~kg\,m$^2$. Esse termo só aparece na diagonal da matriz de massa e não depende da pose. Nas juntas do punho, cujos elos são leves, ele é a maior parte da inércia vista pelo controlador, o que é comum em robôs com redutor.
-
-\subsubsection{Equação de movimento e separação dos termos}
-
-Aplicando a equação de Lagrange às energias acima, obtém-se, para cada junta $i$,
-
-\begin{equation}
-\tau_i+Q_{ext,i}=
-\underbrace{\sum_{j=1}^{6}D_{ij}\ddot q_j+I_{i(act)}\ddot q_i}_{\text{inercial}}
-+\underbrace{\sum_{j=1}^{6}D_{ijj}\dot q_j^2}_{\text{centrípeto/centrífugo}}
-+\underbrace{\sum_{j=1}^{6}\sum_{\substack{k=1\\k\ne j}}^{6}D_{ijk}\dot q_j\dot q_k}_{\text{Coriolis}}
-+\underbrace{B_i\dot q_i}_{\text{atrito}}
-+\underbrace{D_i}_{\text{gravitacional}},
-\end{equation}
-
-\noindent com
-
-\begin{equation}
-\begin{aligned}
-D_{ij}&=\sum_{p=\max(i,j)}^{6}\mathrm{Tr}\!\left(U_{pj}J_pU_{pi}^T\right),\qquad
+\begin{gathered}
+U_{pj}=\frac{\partial\,{}^{0}T_{p}}{\partial q_j}=A_1\cdots A_{j-1}\,Q\,A_j\cdots A_p,\qquad
+U_{pjk}=\frac{\partial U_{pj}}{\partial q_k},\qquad
+Q=\begin{bmatrix}0&-1&0&0\\1&0&0&0\\0&0&0&0\\0&0&0&0\end{bmatrix},\\
+D_{ij}=\sum_{p=\max(i,j)}^{6}\mathrm{Tr}\!\left(U_{pj}J_pU_{pi}^T\right),\qquad
 D_{ijk}=\sum_{p=\max(i,j,k)}^{6}\mathrm{Tr}\!\left(U_{pjk}J_pU_{pi}^T\right),\\
-D_i&=\sum_{p=i}^{6}\left(-m_p\,\mathbf{g}^TU_{pi}\,\bar{\mathbf{r}}_p\right).
-\end{aligned}
+D_i=\sum_{p=i}^{6}\left(-m_p\,\mathbf{g}^TU_{pi}\,\bar{\mathbf{r}}_p\right).
+\end{gathered}
 \end{equation}
 
-Em forma matricial,
+\begin{sloppypar}As duas formulações são a mesma conta escrita de modos diferentes: $D_{ij}+\delta_{ij}I_{i(act)}=M_{ij}$, $D_{ijk}=c_{ijk}$ e $D_i=G_i$. A versão do livro foi implementada à parte, em \texttt{meca500\_dinamica\_pseudoinercia.m}, só para conferir a do quadro. Em 50 configurações e velocidades aleatórias, as diferenças ficaram em $10^{-16}$ (Tabela~\ref{tab:validacao}). O atrito viscoso não aparece na equação do livro; com $B=0$ a equação acima se reduz exatamente à forma $\tau_i=\sum_jD_{ij}\ddot q_j+I_{i(act)}\ddot q_i+\sum_j\sum_kD_{ijk}\dot q_j\dot q_k+D_i$.\end{sloppypar}
 
-\begin{equation}
-M(\mathbf{q})\,\ddot{\mathbf{q}}+\mathbf{H}_1(\mathbf{q},\dot{\mathbf{q}})+\mathbf{H}_2(\mathbf{q},\dot{\mathbf{q}})+\mathbf{D}(\dot{\mathbf{q}})+\mathbf{G}(\mathbf{q})=\boldsymbol{\tau}+\mathbf{Q}_{ext},
-\end{equation}
-
-\noindent em que $M_{ij}=D_{ij}+\delta_{ij}I_{i(act)}$, $\mathbf{H}_1$ reúne os termos centrífugos, $\mathbf{H}_2$ os de Coriolis, $\mathbf{D}=B\dot{\mathbf{q}}$ é o atrito viscoso ($B_i=0{,}01$~N\,m\,s/rad, valor estimado) e $\mathbf{G}$ é o termo gravitacional. O atrito viscoso não aparece na equação do quadro; ele entra pela função de dissipação de Rayleigh $E_d$, como no resumo de cinemática e dinâmica, e com $B=0$ a equação se reduz exatamente à forma $\tau_i=\sum_jD_{ij}\ddot q_j+I_{i(act)}\ddot q_i+\sum_j\sum_kD_{ijk}\dot q_j\dot q_k+D_i$ do livro. Um esforço $\mathbf{F}$, $\mathbf{M}$ aplicado na ponta entra como
-
-\begin{equation}
-\mathbf{Q}_{ext}=J_L^T\,\mathbf{F}+J_A^T\,\mathbf{M}.
-\end{equation}
-
-A mesma equação é usada de dois modos:
-
-\begin{itemize}
-\item \textbf{Dinâmica inversa} (controlador e torque calculado): dados $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$, obtém-se $\boldsymbol{\tau}$;
-\item \textbf{Dinâmica direta} (planta): $\ddot{\mathbf{q}}=M^{-1}\left(\boldsymbol{\tau}-\mathbf{H}_1-\mathbf{H}_2-\mathbf{D}-\mathbf{G}+\mathbf{Q}_{ext}\right)$, integrada duas vezes para obter $\dot{\mathbf{q}}$ e $\mathbf{q}$.
-\end{itemize}
 
 \subsubsection{Estrutura da dinâmica no braço antropomórfico}
 
@@ -609,7 +633,7 @@ Além disso, o modelo obtido tem as propriedades gerais da dinâmica de manipula
 \item A equação é linear nos parâmetros de massa (massas, primeiros e segundos momentos), embora seja não linear em $\mathbf{q}$ e $\dot{\mathbf{q}}$. É essa propriedade que permite aplicar a incerteza percentual nas massas e inércias do controlador e que, em trabalhos futuros, permitiria identificar esses parâmetros por mínimos quadrados.
 \end{itemize}
 
-O custo computacional da formulação com pseudoinércia cresce rapidamente com o número de juntas, por causa das somas triplas em $D_{ijk}$. Para seis juntas, porém, ele é pequeno o bastante para avaliar o modelo dentro do laço de simulação. A vantagem é que cada termo sai separado e com significado físico claro, que é justamente o que se quer analisar neste trabalho.
+Na formulação pelos Jacobianos, cada termo sai separado e com significado físico claro, que é justamente o que se quer analisar neste trabalho. O custo de calcular as derivadas de $M$ a cada passo é pequeno para seis juntas e permite avaliar o modelo dentro do laço de simulação.
 
 \subsubsection{Validação da dinâmica}
 
@@ -733,13 +757,14 @@ Arquivo & Função \\
 \hline
 \texttt{app\_meca500.m} & Central com os botões de execução. \\
 \texttt{meca500\_projeto.m} & Gera o modelo 3D do braço (Simscape Multibody) a partir do CAD do fabricante. \\
-\texttt{meca500\_parametros.m} & Estrutura $P$ de constantes: D-H, massas, pseudoinércias, limites, ganhos e tarefa. \\
+\texttt{meca500\_parametros.m} & Estrutura $P$ de constantes: D-H, massas, centros de massa, inércias, limites, ganhos e tarefa. \\
 \texttt{meca500\_dh\_A.m},\newline \texttt{meca500\_cd.m} & Matriz $A_i$ e cinemática direta. \\
 \texttt{meca500\_ci.m} & Cinemática inversa analítica. \\
 \texttt{meca500\_jacobiano.m} & Jacobiano geométrico $J$ e sua derivada $\dot J$. \\
 \texttt{meca500\_dls.m} & Mínimos quadrados amortecidos (DLS) perto de singularidades. \\
 \texttt{meca500\_singularidade\_dls.m} & Trajetória que passa perto da singularidade do punho, resolvida com a inversa exata e com o DLS. \\
-\texttt{meca500\_dinamica.m} & Euler--Lagrange com pseudoinércia: $M$, $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$. \\
+\texttt{meca500\_dinamica.m} & Euler--Lagrange pelos Jacobianos dos centros de massa (quadro): $M$, $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$. \\
+\texttt{meca500\_dinamica\_pseudoinercia.m} & Os mesmos termos pela pseudoinércia do livro, só para conferência. \\
 \texttt{meca500\_ganhos.m} & Ganhos $K_p$ e $K_d$ a partir de $t_s$, do critério e de $\zeta$. \\
 \texttt{meca500\_tarefa.m},\newline \texttt{meca500\_tarefa\_padrao.m} & Superfícies, trajetórias e referencial da ferramenta. \\
 \texttt{meca500\_carga.m} & Esforço da esfera na ponta (tarefa extra). \\
@@ -957,9 +982,9 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 
 \section{Conclusão}
 
-Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com matrizes de pseudoinércia; o tratamento de singularidades por mínimos quadrados amortecidos; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
+Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com os Jacobianos dos centros de massa, conferida pela pseudoinércia do livro; o tratamento de singularidades por mínimos quadrados amortecidos; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
 
-A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, pelos jacobianos dos centros de massa. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
+A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, a da pseudoinércia do livro. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
 
 A estrutura antropomórfica, com o braço separado do punho esférico, foi o que permitiu a cinemática inversa fechada e a expressão $\det J=-a_2\,r\,(d_4\cos q_3+a_3\sin q_3)\sin q_5$ para as singularidades do ombro, do cotovelo e do punho. Com ela, as trajetórias foram posicionadas longe dessas configurações. Na dinâmica, a mesma estrutura explica por que a inércia da base varia cerca de 11 vezes com a extensão do braço, por que o ombro e o cotovelo são fortemente acoplados e por que o punho é dominado pela inércia dos motores.
 
