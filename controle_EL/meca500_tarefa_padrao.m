@@ -16,6 +16,12 @@ S.tipo     = tipo;
 S.tInicio  = 0.5;     % [s] espera inicial (mostra a convergencia do erro inicial)
 S.duracao  = 6.0;     % [s] duracao do percurso
 S.tFinal   = 1.0;     % [s] espera final
+% Aproximacao (tarefas 1, 2, 3 e 5): o robo comeca afastado da superficie, ao
+% longo da normal, e desce ate o ponto inicial do percurso com o mesmo
+% polinomio s(tau), mantendo a orientacao. distancia = 0 desliga (o robo
+% comeca direto sobre a superficie). A tarefa 4 ja sai da pose de repouso.
+S.aproximacao.distancia = 0.040;   % [m] altura inicial acima da superficie
+S.aproximacao.duracao   = 1.5;     % [s] duracao da descida
 S.ordem    = 5;       % ordem do polinomio s(tau): 3, 5 (padrao) ou 7 (ver meca500_tarefa)
 S.raio     = 0.040;   % [m] raio da volta (no plano / projecao horizontal)
 S.centro   = [0.140; 0.000; 0.060];   % [m] centro da volta
@@ -77,6 +83,7 @@ switch tipo
         % polo superior do elipsoide alinhado com S.centro; a volta fica na latitude
         S.centro = [0.140; 0.000; 0.020 - S.elipsoide.semieixos(3)];  % centro do elipsoide
         S.duracao = 9.0;   % volta mais lenta: a ferramenta inclina e gira bastante
+        S.aproximacao.distancia = 0.020;   % volta longe da base: 40 mm sairia do alcance
     case 3
         S.centro = [0.140; 0.000; 0.000];  % centro da projecao; z0 = S.centro(3)
         S.duracao = 8.0;
@@ -87,5 +94,13 @@ switch tipo
         S.centro  = casa;
     otherwise
         error('Tarefa desconhecida: use 1, 2, 3 (superficies), 4 (ciclo A -> B) ou 5 (reta no plano).');
+end
+if tipo == 4
+    S.aproximacao.distancia = 0;
+end
+% Linha do tempo: espera (0.5 s) | descida | percurso | espera final.
+% tInicio passa a ser o inicio do percurso sobre a superficie.
+if S.aproximacao.distancia > 0
+    S.tInicio = S.tInicio + S.aproximacao.duracao;
 end
 end

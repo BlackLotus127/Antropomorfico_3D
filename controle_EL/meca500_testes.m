@@ -203,7 +203,7 @@ for tipo = [1 4]
             [T, V, W, A, Al] = meca500_tarefa(tt(k), Pt);
             hh = 1e-5;
             [Ta, Va] = meca500_tarefa(tt(k) - hh, Pt);  [Tb, Vb] = meca500_tarefa(tt(k) + hh, Pt);
-            if tt(k) > hh && min(abs(tt(k) - S.tInicio - [0 S.duracao])) > 1e-4
+            if tt(k) > hh && min(abs(tt(k) - S.tInicio - [-S.aproximacao.duracao*(S.aproximacao.distancia > 0), 0, S.duracao])) > 1e-4
                 eV = max(eV, norm((Tb(1:3,4) - Ta(1:3,4))/(2*hh) - V));
                 eA = max(eA, norm((Vb - Va)/(2*hh) - A));
             end

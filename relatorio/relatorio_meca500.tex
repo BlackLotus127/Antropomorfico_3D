@@ -493,6 +493,8 @@ com $A=6$~mm e $k=2\pi/200$~mm$^{-1}$, o que dá uma inclinação máxima de cer
 \item \textbf{Reta no plano inclinado:} no mesmo plano da tarefa 1, segmento de 100~mm centrado em $\mathbf{c}=(140;\,0;\,60)$~mm, $\mathbf{p}(s)=\mathbf{c}+(2s-1)\,L_r\,\mathbf{d}$, com $L_r=50$~mm e $\mathbf{d}=\cos60^\circ\,\mathbf{e}_1+\sin60^\circ\,\mathbf{e}_2$, em que $\mathbf{e}_1$ e $\mathbf{e}_2$ são as direções do plano. Como a tangente e a normal são constantes, a orientação da ferramenta não muda e $\boldsymbol{\Omega}=\boldsymbol{\alpha}=\mathbf{0}$. Essa é a reta padrão. Os dois pontos extremos também podem ser escolhidos com o mouse, numa janela que mostra o plano de frente, já pintado com a região que a ponta alcança com a ferramenta perpendicular a ele: dentro dos limites das juntas, com $|q_5|\geq10^\circ$ e acima da mesa. Ou seja, primeiro se mostra o espaço de trabalho sobre a superfície, e depois os pontos são escolhidos dentro dele. Como a viabilidade dos extremos não garante a do caminho todo, a reta inteira é conferida em 300 instantes, com a mesma trajetória e a mesma cinemática inversa usadas no Simulink, antes de ser aceita.
 \end{enumerate}
 
+\textbf{Aproximação.} Nas tarefas 1, 2, 3 e 5, a ponta começa afastada da superfície, ao longo da normal, e desce até o ponto inicial do percurso antes de começar a volta ou a reta. A descida usa o mesmo polinômio $s(\tau)$, dura 1,5~s e mantém a orientação do início do percurso ($\boldsymbol{\omega}=\boldsymbol{\alpha}=\mathbf{0}$), com $\mathbf{x}_T$ já furando a superfície. A altura inicial é de 40~mm, exceto no elipsoide, em que a volta fica mais longe da base e foram usados 20~mm para que a pose inicial continue no espaço de trabalho. A linha do tempo passa a ser: 0,5~s parado, 1,5~s de descida, o percurso e 1~s parado. Esses valores ficam em \texttt{S.aproximacao} (\texttt{meca500\_tarefa\_padrao.m}); com \texttt{distancia = 0}, o robô começa direto sobre a superfície, que é a situação em que foram gerados os gráficos e tabelas da Seção~\ref{sec:resultados}. Como a descida é uma trajetória planejada como as outras, o erro de seguimento depois do transitório continua no nível do erro numérico.
+
 \textbf{Referencial da ferramenta.} Para que a ferramenta não ataque a superfície de lado, a orientação ${}^{0}R_{T}=[\mathbf{x}_T\ \mathbf{y}_T\ \mathbf{z}_T]$ é montada com três vetores ortogonais ligados à trajetória:
 
 \begin{equation}
@@ -808,7 +810,7 @@ Arquivo & Função \\
 \end{tabular}
 \end{table}
 
-\section{Resultados}
+\section{Resultados}\label{sec:resultados}
 
 Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{controle\_EL/figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório mostram os principais desses gráficos.
 

@@ -18,6 +18,10 @@ function [T0T, V, W, A, Alfa, s, n] = meca500_tarefa(t, P) %#codegen
 % As derivadas em relacao a s sao calculadas por diferencas centrais da
 % funcao geometrica (exata), sem depender do estado da simulacao.
 %
+% Antes do percurso (t < tInicio) ha a aproximacao: a ponta comeca
+% S.aproximacao.distancia acima da superficie, ao longo da normal, e desce
+% ate o ponto inicial com o mesmo polinomio (ver meca500_tarefa_padrao).
+%
 % Referencial da ferramenta (correcao exigida pelo professor):
 %   x_T = -n   ("fura" a superficie: a ventosa ataca pela normal, nao de lado)
 %   y_T = tangente a trajetoria (projetada no plano tangente)
@@ -26,6 +30,20 @@ S = P.tarefa;
 if S.tipo == 4
     [T0T, V, W, A, Alfa, s] = tarefa_ciclo(t, S);
     n = [0; 0; 1];
+    return
+end
+if isfield(S, 'aproximacao') && S.aproximacao.distancia > 0 && t < S.tInicio
+    % Aproximacao: desce ao longo da normal ate o ponto inicial (s = 0),
+    % com a orientacao do inicio do percurso (W = Alfa = 0).
+    [p0, R, n] = pose_geometrica(0, S);
+    Lz = S.aproximacao.distancia;  Ta = S.aproximacao.duracao;
+    [u, du, ddu] = perfil(t, S.tInicio - Ta, Ta, S.ordem);
+    T0T  = [R, p0 + (1 - u)*Lz*n; 0 0 0 1];
+    V    = -du*Lz*n;
+    A    = -ddu*Lz*n;
+    W    = zeros(3,1);
+    Alfa = zeros(3,1);
+    s    = 0;
     return
 end
 [s, ds, dds] = perfil(t, S.tInicio, S.duracao, S.ordem);
