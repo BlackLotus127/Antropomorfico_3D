@@ -90,11 +90,15 @@ end
 %% Cena: mesa (sempre) e, na tarefa 4, bercos A/B e a bolinha
 inserir_cena(modelo, P);
 
-%% Referenciais {1} a {6} da D-H, cada um preso ao seu elo (so visuais)
-try
-    inserir_referenciais_dh(modelo);
-catch ME
-    warning('Referenciais {1}..{6} nao inseridos: %s', ME.message);
+%% Referenciais {1} a {6} da D-H, cada um preso ao seu elo (so visuais).
+% Opcionais (opcoes.referenciaisDH = true): por padrao o 3D mostra so {0} e
+% {T}, para nao poluir a vista; ligados, ficam menores e sem letras.
+if isfield(opcoes, 'referenciaisDH') && opcoes.referenciaisDH
+    try
+        inserir_referenciais_dh(modelo);
+    catch ME
+        warning('Referenciais {1}..{6} nao inseridos: %s', ME.message);
+    end
 end
 
 %% Blocos da cadeia (abaixo do modelo 3D, organizados em colunas)
@@ -421,8 +425,11 @@ for k = 1:6
     end
     pt = get_param(tr, 'PortHandles');
     add_line(modelo, ph.RConn(1), pt.LConn(1), 'autorouting', 'on');
+    % 20 mm, so as barras coloridas (x vermelho, y verde, z azul), sem
+    % seta/letra: {4} e {5} tem a mesma origem (centro do punho) e {6} fica
+    % junto de {T}; com letras a vista ficava embolada.
     triade(modelo, pt.RConn(1), sprintf('Eixo {%d}', k), ...
-        [pos0(1)+(k-1)*400+80 pos0(2)+520], 30, sprintf('dh%d', k), [1 1 1]);
+        [pos0(1)+(k-1)*400+80 pos0(2)+520], 20, '', [1 1 1]);
 end
 end
 
@@ -448,10 +455,13 @@ function triade(modelo, porta, prefixo, xy, L, nomeSTL, normal, E)
 % E (opcional): colunas = direcoes dos eixos x, y, z do referencial
 % desenhado, escritas no frame da porta (padrao: os proprios eixos).
 if nargin < 8, E = eye(3); end
-try
-    arqs = meca500_eixos_stl(L, nomeSTL, normal, [], E);
-catch
-    arqs = [];
+arqs = [];
+if ~isempty(nomeSTL)   % nomeSTL vazio: so as barras, sem seta e letra
+    try
+        arqs = meca500_eixos_stl(L, nomeSTL, normal, [], E);
+    catch
+        arqs = [];
+    end
 end
 cores = {'[0.90 0.15 0.15]', '[0.15 0.80 0.25]', '[0.20 0.40 0.95]'};
 nomes = 'xyz';
