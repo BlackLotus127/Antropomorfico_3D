@@ -34,7 +34,7 @@ Há scopes em todos os sinais, inclusive nos erros e, ė e ë.
 | `controle_EL/meca500_ver_graficos.m` | Janela única para ver os gráficos salvos, um por vez |
 | `controle_EL/meca500_graficos.m` | Gráficos do relatório (desejado × obtido, erros, torques, termos da dinâmica) |
 | `controle_EL/meca500_simular_sem_simulink.m` | Mesma cadeia em MATLAB puro (RK4), para conferir o Simulink |
-| `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, comparação com o método dos Jacobianos) |
+| `controle_EL/meca500_testes.m` | Verificações numéricas (CI, J, J̇, energia, Christoffel, Jacobianos do quadro × pseudoinércia do livro, DLS, polinômios de 3ª/5ª/7ª ordem) |
 
 ## Jeito mais fácil: a central (`app_meca500`)
 
@@ -131,7 +131,7 @@ Agora a bolinha não é mais levada por ângulos de junta prontos. O ciclo é pl
 1. Repouso → acima de A → desce na vertical até o topo da esfera → pega → sobe.
 2. Transporte em arco (sobe mais 40 mm no meio do trecho) → desce em B → solta → sobe → volta ao repouso.
 3. Cada trecho usa o perfil de 5ª ordem e para em cada ponto de passagem, então velocidade e aceleração são contínuas.
-4. Ferramenta: `z_T` vertical para baixo (a ventosa ataca o topo da esfera), `x_T` radial (acompanha o giro da base) e `y_T = z_T × x_T`.
+4. Ferramenta: `x_T` vertical para baixo (a ventosa ataca o topo da esfera, x furando), `y_T` radial (acompanha o giro da base) e `z_T = x_T × y_T`.
 5. Enquanto está presa, a bolinha (30 g) entra na dinâmica como esforço externo na ponta. O controlador também compensa essa carga.
 
 Os pontos e tempos ficam em `meca500_tarefa_padrao.m` (`S.ciclo`).
