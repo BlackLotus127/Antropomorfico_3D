@@ -273,6 +273,8 @@ Com isso, as velocidades e acelerações desejadas das juntas saem das grandezas
 \ddot{\mathbf{q}}_d=J^{-1}\left(\begin{bmatrix}\mathbf{A}\\ \boldsymbol{\alpha}\end{bmatrix}-\dot J\,\dot{\mathbf{q}}_d\right).
 \end{equation}
 
+No diagrama do quadro, essas relações aparecem separadas: $\dot{\mathbf{q}}=J_L^{-1}\mathbf{V}$, $\dot{\mathbf{q}}=J_A^{-1}\boldsymbol{\Omega}$, $\ddot{\mathbf{q}}=J_L^{-1}(\mathbf{A}-\dot J_L\dot{\mathbf{q}})$ e $\ddot{\mathbf{q}}=J_A^{-1}(\boldsymbol{\alpha}-\dot J_A\dot{\mathbf{q}})$. No Meca500, com seis juntas, $J_L$ e $J_A$ são $3\times6$ e não têm inversa isoladamente. Por isso, as duas linhas são empilhadas em $J=[J_L;J_A]$, que é $6\times6$, e resolvidas juntas. A relação é a mesma: cada linha de $J\dot{\mathbf{q}}=[\mathbf{V};\boldsymbol{\Omega}]$ é uma das equações do quadro.
+
 $J$ e $\dot J$ foram conferidos com derivadas numéricas da cinemática direta, com erros de $5{,}6\times10^{-11}$ e $3{,}2\times10^{-11}$, respectivamente. Essa conferência liga a forma geométrica à definição do livro (Cap.~3), em que o Jacobiano é obtido derivando as equações de posição, $[D]=[J][D\theta]$: as rotações diferenciais $\delta_x$, $\delta_y$, $\delta_z$ da mão correspondem a $\boldsymbol{\Omega}\,dt$, e as duas construções dão a mesma matriz.
 
 \subsection{Singularidades}
