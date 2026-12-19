@@ -106,7 +106,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 
 \section{Introdução}
 
-Este trabalho apresenta a modelagem, o controle e a simulação do robô antropomórfico Meca500, da Mecademic, que possui seis graus de liberdade, todos com juntas rotativas. O objetivo é obter a cinemática direta e inversa, deduzir a dinâmica pelo método de Euler--Lagrange, com as energias montadas pelos Jacobianos dos centros de massa como no quadro de aula (e conferidas pela pseudoinércia do livro), e controlar o robô para que a ponta da ferramenta siga trajetórias sobre superfícies, com visualização 3D a partir do CAD do fabricante.
+Este trabalho apresenta a modelagem, o controle e a simulação do robô antropomórfico Meca500, da Mecademic, que possui seis graus de liberdade, todos com juntas rotativas. O objetivo é obter a cinemática direta e inversa, deduzir a dinâmica pelo método de Euler--Lagrange, com as energias montadas pelos Jacobianos dos centros de massa como no quadro de aula (e conferidas pela pseudoinércia do livro), e controlar o robô para que a ponta da ferramenta siga trajetórias sobre superfícies, com visualização 3D a partir do CAD do fabricante. A base teórica é o livro de Niku (2013), capítulos 2 a 5, e as notas de aula da disciplina (NOTAS..., 2026); a geometria e o CAD do robô são os do fabricante (MECADEMIC, [s.d.]).
 
 Conforme o plano do trabalho, toda a cadeia roda dentro do Simulink, na ordem
 
@@ -1111,5 +1111,18 @@ A estrutura antropomórfica, com o braço separado do punho esférico, foi o que
 Nas cinco tarefas, o erro inicial proposital desaparece em cerca de 0,5~s, como projetado, e depois o seguimento fica no nível do erro numérico. A análise dos termos mostrou que a gravidade domina as juntas 2 e 3, que a inércia domina a junta 1 e que os termos centrífugo e de Coriolis são pequenos nas velocidades usadas. Também mostrou que o atrito viscoso pesa mais no punho, sobretudo na junta 6. Os torques máximos ficaram abaixo de 2,5~N$\cdot$m, e as velocidades, abaixo dos limites do fabricante. A tarefa de transporte da esfera mostrou que o mesmo esquema funciona com carga externa, desde que ela seja incluída como $\mathbf{Q}_{ext}=J_L^T\mathbf{F}+J_A^T\mathbf{M}$ no controlador.
 
 Os resultados foram obtidos com o modelo do controlador igual ao da planta, o que explica erros tão pequenos. Em um robô real, massas, inércias e atritos são conhecidos só de forma aproximada. A interface permite aplicar uma incerteza percentual a esses parâmetros, e, nesse caso, o erro deixa de ser nulo e passa a depender dos ganhos. Como continuação, sugerem-se a identificação experimental dos parâmetros dinâmicos, a inclusão do atrito de Coulomb e da saturação dos motores, e o estudo de controladores robustos ou adaptativos.
+
+\newpage
+\section*{Referências}
+\addcontentsline{toc}{section}{Referências}
+
+\begin{flushleft}
+\SingleSpacing\setlength{\parskip}{\baselineskip}\setlength{\parindent}{0pt}
+MECADEMIC. \textbf{Meca500}. [S.l.]: Mecademic, [s.d.]. Disponível em: \url{https://www.mecademic.com}. Acesso em: 18 dez. 2026.
+
+NIKU, Saeed B. \textbf{Introdução à robótica}: análise, controle, aplicações. 2. ed. Rio de Janeiro: LTC, 2013.
+
+NOTAS de aula da disciplina de Robótica. Nova Iguaçu: CEFET/RJ, 2026.
+\end{flushleft}
 
 \end{document}
