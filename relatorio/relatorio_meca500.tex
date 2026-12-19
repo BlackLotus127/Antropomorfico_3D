@@ -22,6 +22,15 @@
     \ft@try{\ft@d #3.png}}%
   \ifnum\ft@ok=0 \fbox{\detokenize{falta: tarefa #2, #3 (#4)}}\fi}
 \makeatother
+% Figura do Octave (a) ao lado da mesma figura gerada no MATLAB/Simulink (b).
+% #1 tarefa, #2 nome, #3 sufixo do Overleaf (ver \figtarefa), #4 legenda, #5 rotulo
+\newcommand{\figuradupla}[5]{%
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\figtarefa{\linewidth}{#1}{#2}{#3}\\[2pt]{\small (a) Octave}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{t#1_#2-matlab.png}\\[2pt]{\small (b) MATLAB/Simulink}\end{minipage}
+\caption{#4}\label{#5}\end{figure}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage[T1]{fontenc}
@@ -59,7 +68,11 @@
     \includegraphics[width=4.5cm]{logo_cefet.png}
 }{\IfFileExists{Figuras/logo_cefet.png}{
     \includegraphics[width=4.5cm]{logo_cefet.png}
-}{}}
+}{\IfFileExists{cefet-logo.jpg}{
+    \includegraphics[width=4.5cm]{cefet-logo.jpg}
+}{\IfFileExists{Figuras/cefet-logo.jpg}{
+    \includegraphics[width=4.5cm]{cefet-logo.jpg}
+}{}}}}
 
 \vspace{0.5cm}
 
@@ -731,7 +744,17 @@ O diagrama \texttt{Meca500\_EL\_controle.slx} reproduz a cadeia pedida:
 
 As funções de cinemática e dinâmica foram copiadas para dentro de blocos \textit{MATLAB Function}, de modo que o arquivo \texttt{.slx} roda sozinho e todas as contas são feitas no Simulink. Os sinais são distribuídos por \textit{Goto}/\textit{From} com rótulos, e cada bloco e ligação tem legenda. Há \textit{scopes} de $\mathbf{q}_d$, $\dot{\mathbf{q}}_d$, $\ddot{\mathbf{q}}_d$, $\mathbf{q}$, $\dot{\mathbf{q}}$, $\ddot{\mathbf{q}}$, dos erros, de $\boldsymbol{\tau}_c$, do torque calculado e de cada termo da dinâmica, além de \textit{scopes} de comparação desejado $\times$ obtido. Todos os sinais também são gravados no \textit{workspace} para gerar os gráficos. A simulação usa o integrador \texttt{ode15s}, com tolerância relativa de $10^{-5}$ e passo máximo de 5~ms. O ritmo da simulação (\textit{Simulation Pacing}) é limitado ao tempo real, para que a animação 3D ao vivo fique contínua; isso não altera os resultados. A condição inicial tem um erro proposital de $(2^\circ,-2^\circ,2^\circ,0,0,0)$ em relação à trajetória, para mostrar a convergência do controlador.
 
-% \begin{figure}[H]\centering \includegraphics[width=\textwidth]{diagrama_simulink.png} \caption{Diagrama do Simulink com a cadeia completa do Meca500.} \label{fig:meca_simulink}\end{figure}
+A Figura~\ref{fig:meca_simulink} mostra o diagrama montado. Na parte de cima ficam o modelo 3D do braço e os conversores que recebem $\mathbf{q}$; no meio, a cadeia do quadro, da esquerda para a direita (planejamento, cinemática inversa, controlador, planta e integradores), com a carga externa e a cinemática direta logo abaixo; embaixo, os \textit{scopes} e os blocos que gravam os sinais no \textit{workspace}.
+
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{diagrama_simulink.png} \caption{Diagrama do Simulink com a cadeia completa do Meca500.} \label{fig:meca_simulink}\end{figure}
+
+As Figuras~\ref{fig:anim1} a~\ref{fig:anim5} mostram a animação do \textit{Mechanics Explorer} ao final de cada tarefa, nas vistas frontal, lateral, superior e em perspectiva. O braço é movido apenas pelo $\mathbf{q}$ que sai dos integradores. Aparecem também a superfície (ou a mesa com os berços, na tarefa 4), o caminho desejado da ponta e os referenciais $\{0\}$ e $\{T\}$.
+
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{anim3d_tarefa1.png} \caption{Animação 3D ao final da tarefa 1 (plano inclinado).} \label{fig:anim1}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{anim3d_tarefa2.png} \caption{Animação 3D ao final da tarefa 2 (elipsoide).} \label{fig:anim2}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{anim3d_tarefa3.png} \caption{Animação 3D ao final da tarefa 3 (superfície qualquer).} \label{fig:anim3}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{anim3d_tarefa4.png} \caption{Animação 3D ao final da tarefa 4 (transporte da esfera do berço A ao berço B).} \label{fig:anim4}\end{figure}
+\begin{figure}[H]\centering \includegraphics[width=\textwidth]{anim3d_tarefa5.png} \caption{Animação 3D ao final da tarefa 5 (reta no plano inclinado).} \label{fig:anim5}\end{figure}
 
 \subsection{Tarefa extra: transporte de uma esfera do berço A ao berço B}
 
@@ -814,7 +837,7 @@ Arquivo & Função \\
 
 Esta seção reúne os resultados das cinco tarefas. Em cada uma, a interface gera os gráficos de $\mathbf{q}$, $\dot{\mathbf{q}}$ e $\ddot{\mathbf{q}}$ (desejados e obtidos), dos erros, do torque de controle comparado ao torque calculado, de cada termo da dinâmica, da preponderância dos termos, do caminho da ponta, dos deslocamentos e ângulos da ponta, do erro da ponta e dos ganhos. Os arquivos ficam em \texttt{controle\_EL/figuras/tarefaK}, numerados de \texttt{01} a \texttt{13} (e \texttt{14} para a carga da esfera). As figuras deste relatório mostram os principais desses gráficos.
 
-Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital. Os gráficos foram desenhados a partir dessa mesma simulação. Nos gráficos de orientação da ponta, os ângulos são roll--pitch--yaw (Z--Y--X); na tarefa 4, em que $\mathbf{x}_T$ fica vertical, o pitch vale $90^\circ$, singularidade dessa representação, e por isso \texttt{meca500\_graficos.m} passa automaticamente para os ângulos Z--Y--Z, que nessa orientação são bem definidos. O \textit{Scope} ``RPY desejado x obtido'' do Simulink, por outro lado, continua em roll--pitch--yaw. Na tarefa 4, ele mostra roll e yaw oscilando sem sentido, porque com pitch de $90^\circ$ só a diferença entre roll e yaw é definida, e cada ângulo isolado fica à mercê de arredondamentos. Isso é um efeito da representação, não do movimento: a orientação da ferramenta está correta, como mostra o erro de orientação $\mathbf{e}_o=\tfrac12\sum_i\mathbf{r}_i\times\mathbf{r}_{d,i}$, calculado diretamente pelas matrizes de rotação, que fica na ordem de $10^{-8}$~rad depois do transitório.
+Os números das tabelas vêm da mesma cadeia do diagrama, integrada por Runge--Kutta de quarta ordem com passo de 5~ms (\texttt{meca500\_simular\_sem\_simulink.m}), que reproduz o resultado do Simulink. O GNU Octave foi a base do desenvolvimento e da verificação; as mesmas simulações foram depois repetidas no MATLAB/Simulink, que confirmou os resultados (Seção~\ref{sec:comparacao}). Os erros, torques e valores RMS foram tomados para $t\geq1{,}5$~s, isto é, depois do transitório provocado pelo erro inicial proposital. Os gráficos foram desenhados a partir dessa mesma simulação. Nos gráficos de orientação da ponta, os ângulos são roll--pitch--yaw (Z--Y--X); na tarefa 4, em que $\mathbf{x}_T$ fica vertical, o pitch vale $90^\circ$, singularidade dessa representação, e por isso \texttt{meca500\_graficos.m} passa automaticamente para os ângulos Z--Y--Z, que nessa orientação são bem definidos. O \textit{Scope} ``RPY desejado x obtido'' do Simulink, por outro lado, continua em roll--pitch--yaw. Na tarefa 4, ele mostra roll e yaw oscilando sem sentido, porque com pitch de $90^\circ$ só a diferença entre roll e yaw é definida, e cada ângulo isolado fica à mercê de arredondamentos. Isso é um efeito da representação, não do movimento: a orientação da ferramenta está correta, como mostra o erro de orientação $\mathbf{e}_o=\tfrac12\sum_i\mathbf{r}_i\times\mathbf{r}_{d,i}$, calculado diretamente pelas matrizes de rotação, que fica na ordem de $10^{-8}$~rad depois do transitório.
 
 \subsection{Convergência e erro de seguimento}
 
@@ -1011,11 +1034,77 @@ Junta & Inercial $M\ddot{\mathbf{q}}$ & Centrífugo $\mathbf{H}_1$ & Coriolis $\
 \end{tabular}
 \end{table}
 
+\section{Comparação entre MATLAB/Simulink e Octave}\label{sec:comparacao}
+
+O programa foi desenvolvido e verificado no GNU Octave, que executa os mesmos arquivos \texttt{.m}, e todas as figuras e tabelas da Seção~\ref{sec:resultados} vieram dessa verificação. Para confirmar que o modelo no Simulink dá o mesmo resultado, as mesmas simulações foram repetidas no MATLAB/Simulink com o modelo \texttt{Meca500\_EL\_controle.slx}, montado pela interface com os mesmos parâmetros: $t_s=0{,}5$~s, critério de 2\%, $\zeta=1$ ($K_p=136{,}2$, $K_d=23{,}34$), incerteza nula, lei temporal de quinta ordem, erro inicial de $(2^\circ,-2^\circ,2^\circ,0,0,0)$ e a mesma linha do tempo das figuras do Octave (sem o trecho de aproximação). Os sinais gravados no \textit{workspace} foram reamostrados a cada 5~ms, como no Octave, e as figuras foram desenhadas com o mesmo formato, para comparação lado a lado.
+
+A Tabela~\ref{tab:cmp} compara os números. O erro inicial da ponta é idêntico, porque a condição inicial é a mesma. Os valores RMS de cada termo da dinâmica coincidem em todas as casas das Tabelas~\ref{tab:rms1} a~\ref{tab:rms5}, nas cinco tarefas, e o maior torque de controle também (0,956; 2,474; 1,701; 1,709 e 0,916~N$\cdot$m). Os erros de seguimento depois do transitório ficam na mesma ordem de grandeza nos dois programas, entre $10^{-8}$ e $10^{-7}$~rad nas juntas e entre $10^{-9}$ e $10^{-8}$~m na ponta. As pequenas diferenças vêm do integrador: o Simulink usa o \texttt{ode15s}, de passo variável, com tolerância relativa de $10^{-5}$, e o Octave usa Runge--Kutta de quarta ordem com passo fixo de 5~ms. Nos dois casos, o erro está no nível do erro numérico da integração, cerca de cem mil vezes menor que o erro inicial, e as curvas são indistinguíveis nas figuras.
+
+\begin{table}[H]
+\centering
+\caption{Erros de seguimento no Octave e no MATLAB/Simulink ($t\geq1{,}5$~s, exceto o erro inicial).}
+\label{tab:cmp}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\hline
+ & \multicolumn{1}{c}{Erro inicial} & \multicolumn{2}{c}{Máx. $|\mathbf{e}|$ junta (rad)} & \multicolumn{2}{c}{Máx. erro ponta (m)} & \multicolumn{2}{c}{Máx. $|\boldsymbol{\tau}_c-\boldsymbol{\tau}_{calc}|$ (N$\cdot$m)} \\
+Tarefa & (mm) & Octave & MATLAB & Octave & MATLAB & Octave & MATLAB \\
+\hline
+1 & $8{,}45$ & $3{,}44\times10^{-8}$ & $4{,}47\times10^{-8}$ & $3{,}66\times10^{-9}$ & $3{,}67\times10^{-9}$ & $3{,}43\times10^{-8}$ & $5{,}97\times10^{-8}$ \\
+2 & $7{,}63$ & $9{,}97\times10^{-8}$ & $1{,}04\times10^{-7}$ & $3{,}49\times10^{-9}$ & $3{,}50\times10^{-9}$ & $8{,}38\times10^{-8}$ & $8{,}61\times10^{-8}$ \\
+3 & $7{,}79$ & $4{,}83\times10^{-8}$ & $5{,}08\times10^{-8}$ & $3{,}50\times10^{-9}$ & $3{,}53\times10^{-9}$ & $6{,}69\times10^{-8}$ & $1{,}38\times10^{-7}$ \\
+4 & $7{,}54$ & $2{,}02\times10^{-8}$ & $1{,}46\times10^{-7}$ & $2{,}97\times10^{-9}$ & $1{,}81\times10^{-8}$ & $3{,}40\times10^{-7}$ & $3{,}45\times10^{-7}$ \\
+5 & $7{,}64$ & $6{,}17\times10^{-8}$ & $1{,}27\times10^{-7}$ & $3{,}55\times10^{-9}$ & $1{,}28\times10^{-8}$ & $2{,}59\times10^{-8}$ & $1{,}51\times10^{-7}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+As figuras a seguir mostram, para cada tarefa, os gráficos do Octave (a) ao lado dos do MATLAB/Simulink (b). Na tarefa 1 aparecem todos os gráficos da Seção~\ref{sec:resultados}; nas demais, as posições das juntas, os erros e a ponta. Dois detalhes das figuras precisam ser explicados. No elipsoide (Figura~\ref{fig:cmp_t2_11}), as curvas de yaw desejada e obtida aparecem separadas por exatamente $360^\circ$, tanto no Octave quanto no MATLAB. O yaw começa perto de $\pm180^\circ$, onde a função \texttt{atan2} salta de $+180^\circ$ para $-180^\circ$. Por causa do erro inicial proposital, no instante $t=0$ o ângulo desejado e o obtido estão em lados opostos desse salto, e a continuidade imposta ao desenhar (\textit{unwrap}) acompanha cada curva a partir do seu próprio valor inicial. As duas curvas diferem, então, por uma volta completa, que representa a mesma orientação: o erro de orientação calculado diretamente pelas matrizes de rotação (Figura~\ref{fig:cmp_t1_12} e Tabela~\ref{tab:cmp}) fica no nível do erro numérico, e x, y, z, roll e pitch coincidem. O outro detalhe é só de exibição: na legenda dos termos da dinâmica do MATLAB, o símbolo $\ddot q$ aparece como q, porque a fonte do MATLAB Online não exibiu os dois pontos; o termo é o mesmo, o inercial $M\ddot{\mathbf{q}}$.
+
+\subsection{Tarefa 1: plano inclinado}
+
+\figuradupla{1}{01_q}{0}{Posições angulares desejadas e obtidas --- tarefa 1.}{fig:cmp_t1_01}
+\figuradupla{1}{04_erro_q}{0}{Erros de posição angular --- tarefa 1.}{fig:cmp_t1_04}
+\figuradupla{1}{07_torque}{0}{Torque de controle e torque calculado em $\mathbf{q}_d$ --- tarefa 1.}{fig:cmp_t1_07}
+\figuradupla{1}{08_termos_dinamica}{0}{Termos da equação de Euler--Lagrange em cada junta --- tarefa 1.}{fig:cmp_t1_08}
+\figuradupla{1}{09_preponderancia}{0}{Valor RMS de cada termo (escala logarítmica) --- tarefa 1.}{fig:cmp_t1_09}
+\figuradupla{1}{10_caminho}{0}{Caminho da ponta, desejado e obtido --- tarefa 1.}{fig:cmp_t1_10}
+\figuradupla{1}{11_ponta_xyz_rpy}{0}{Deslocamentos e ângulos da ponta --- tarefa 1.}{fig:cmp_t1_11}
+\figuradupla{1}{12_erro_ponta}{0}{Erro de posição e de orientação da ponta --- tarefa 1.}{fig:cmp_t1_12}
+
+\subsection{Tarefa 2: elipsoide}
+
+\figuradupla{2}{01_q}{1}{Posições angulares desejadas e obtidas --- tarefa 2.}{fig:cmp_t2_01}
+\figuradupla{2}{04_erro_q}{1}{Erros de posição angular --- tarefa 2.}{fig:cmp_t2_04}
+\figuradupla{2}{10_caminho}{1}{Caminho da ponta, desejado e obtido --- tarefa 2.}{fig:cmp_t2_10}
+\figuradupla{2}{11_ponta_xyz_rpy}{1}{Deslocamentos e ângulos da ponta --- tarefa 2.}{fig:cmp_t2_11}
+
+\subsection{Tarefa 3: superfície qualquer}
+
+\figuradupla{3}{01_q}{2}{Posições angulares desejadas e obtidas --- tarefa 3.}{fig:cmp_t3_01}
+\figuradupla{3}{04_erro_q}{2}{Erros de posição angular --- tarefa 3.}{fig:cmp_t3_04}
+\figuradupla{3}{10_caminho}{2}{Caminho da ponta, desejado e obtido --- tarefa 3.}{fig:cmp_t3_10}
+\figuradupla{3}{11_ponta_xyz_rpy}{2}{Deslocamentos e ângulos da ponta --- tarefa 3.}{fig:cmp_t3_11}
+
+\subsection{Tarefa 4: transporte da esfera}
+
+\figuradupla{4}{04_erro_q}{3}{Erros de posição angular --- tarefa 4.}{fig:cmp_t4_04}
+\figuradupla{4}{09_preponderancia}{3}{Valor RMS de cada termo (escala logarítmica) --- tarefa 4.}{fig:cmp_t4_09}
+\figuradupla{4}{10_caminho}{3}{Caminho da ponta, desejado e obtido --- tarefa 4.}{fig:cmp_t4_10}
+\figuradupla{4}{14_carga_bolinha}{0}{Força da esfera na ferramenta e esforço $\mathbf{Q}_{ext}$ nas juntas --- tarefa 4.}{fig:cmp_t4_14}
+
+\subsection{Tarefa 5: reta no plano inclinado}
+
+\figuradupla{5}{01_q}{3}{Posições angulares desejadas e obtidas --- tarefa 5.}{fig:cmp_t5_01}
+\figuradupla{5}{04_erro_q}{4}{Erros de posição angular --- tarefa 5.}{fig:cmp_t5_04}
+\figuradupla{5}{10_caminho}{4}{Caminho da ponta, desejado e obtido --- tarefa 5.}{fig:cmp_t5_10}
+\figuradupla{5}{11_ponta_xyz_rpy}{3}{Deslocamentos e ângulos da ponta --- tarefa 5.}{fig:cmp_t5_11}
+
 \section{Conclusão}
 
 Este trabalho modelou e controlou o manipulador antropomórfico Meca500, de seis graus de liberdade, cobrindo todas as etapas pedidas: cinemática direta pela convenção de Denavit--Hartenberg, com os referenciais da base e da ferramenta; cinemática inversa analítica, com escolha da solução contínua e tratamento da singularidade do punho; cinemática diferencial, com o jacobiano geométrico e sua derivada; espaço de trabalho; planejamento de trajetórias sobre três superfícies e de uma reta no plano inclinado, com o referencial da ferramenta montado pela normal e pela tangente; dinâmica por Euler--Lagrange com os Jacobianos dos centros de massa, conferida pela pseudoinércia do livro; o tratamento de singularidades por mínimos quadrados amortecidos; e controle por torque computado com ganhos calculados a partir do tempo de acomodação.
 
-A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, a da pseudoinércia do livro. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação.
+A dinâmica foi validada por vários testes independentes: conservação de energia sem atrito e sem torque, a comparação dos termos centrífugo e de Coriolis com os símbolos de Christoffel de $M(\mathbf{q})$ e a comparação com uma segunda formulação, a da pseudoinércia do livro. As diferenças ficaram no nível do erro numérico. No Simulink, toda a cadeia (planejamento, cinemática inversa, controlador, planta, integradores, cinemática direta e modelo 3D) foi montada em blocos e roda sozinha, com o CAD do robô, a superfície, o caminho e os referenciais $\{0\}$ e $\{T\}$ na animação. O desenvolvimento e a verificação foram feitos no GNU Octave, e a repetição das cinco tarefas no MATLAB/Simulink confirmou os resultados: mesmos torques e mesmos valores de cada termo da dinâmica, e erros de seguimento na mesma ordem de grandeza, no nível do erro numérico.
 
 A estrutura antropomórfica, com o braço separado do punho esférico, foi o que permitiu a cinemática inversa fechada e a expressão $\det J=-a_2\,r\,(d_4\cos q_3+a_3\sin q_3)\sin q_5$ para as singularidades do ombro, do cotovelo e do punho. Com ela, as trajetórias foram posicionadas longe dessas configurações. Na dinâmica, a mesma estrutura explica por que a inércia da base varia cerca de 11 vezes com a extensão do braço, por que o ombro e o cotovelo são fortemente acoplados e por que o punho é dominado pela inércia dos motores.
 
